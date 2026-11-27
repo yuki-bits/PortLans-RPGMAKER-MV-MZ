@@ -1,4 +1,4 @@
-# PortLans RPGMAKER MV/MZ — versão 0.1 beta
+# PortLans RPGMAKER MV/MZ — versão 0.2 beta
 
 Ferramenta para **gerar, a partir de uma cópia sua (legítima) de um jogo RPG Maker MV ou MZ, um port de uso pessoal**
 para o seu **Anbernic / R36S** (Knulli + runtime pmjs), usando o **Android + Termux**.
