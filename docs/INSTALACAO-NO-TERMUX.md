@@ -14,7 +14,7 @@ Este guia assume que você nunca usou o Termux. Cada comando é copiar e colar.
 
 ```sh
 pkg install -y git
-git clone https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ
+git clone https://github.com/SEU-USUARIO/PortLans-RPGMAKER-MV-MZ
 cd PortLans-RPGMAKER-MV-MZ
 ```
 

@@ -24,6 +24,8 @@
 #    --intro            abertura animada + creditos (midia propria em _sistema/midia)
 #    --no-webp          nao converte .webp -> .png (so audita)
 #    --no-res           nao forca 800x600 (System.json e package.json)
+#    --sem-esticar      volta ao modo antigo: forca 800x600 em vez de esticar a resolucao original
+#                       (por padrao o PortLans mantem a resolucao do jogo e instala o NM_PortStretch)
 #    --mz-font          (so MZ com advanced.fontSize) aumenta a fonte em 20%
 #    --pngquant         otimiza PNGs pesados se pngquant existir
 #    --diag-plugins     so lista os plugins incompativeis detectados
@@ -36,7 +38,7 @@
 # =============================================================================
 set -Ee
 
-PORTLANS_VERSAO="0.1-beta"
+PORTLANS_VERSAO="0.2-beta"
 PORTLANS_DIR="${PORTLANS_DIR:-/storage/emulated/0/PortLans}"
 PASTA_APK="$PORTLANS_DIR/1 - Coloque seu APK aqui"
 BASE_PORTS="${BASE_PORTS:-$PORTLANS_DIR/2 - Jogos portados}"
@@ -56,6 +58,7 @@ OPT_INTRO=0
 OPT_DIAG=0
 OPT_NO_WEBP=0
 OPT_NO_RES=0
+OPT_SEM_ESTICAR=0
 OPT_MZ_FONT=0
 OPT_PNGQUANT=0
 OPT_DIAG_PLUGINS=0
@@ -71,7 +74,7 @@ ENTRADA2=""
 uso() {
   echo "PortLans RPGMAKER MV/MZ v$PORTLANS_VERSAO"
   echo "Facil : portlans.sh                (porta tudo da pasta 1)   |   portlans.sh --corrigir   (le os logs da pasta 5)"
-  echo "Uso   : portlans.sh <apk_ou_pasta_do_jogo> [--diag] [--intro] [--no-webp] [--no-res] [--mz-font] [--pngquant] [--diag-plugins] [--keep-apk-plugins] [--no-guard]"
+  echo "Uso   : portlans.sh <apk_ou_pasta_do_jogo> [--diag] [--intro] [--no-webp] [--no-res] [--sem-esticar] [--mz-font] [--pngquant] [--diag-plugins] [--keep-apk-plugins] [--no-guard]"
   echo "Corrigir um port a partir do log: portlans.sh --aplicar-log <log.txt> [pasta_do_port]"
   echo "Comandos no Termux: portlans.sh --instalar-comandos  (cria: portar, correcao, portlans)"
   echo "Conferir o celular  : portlans.sh --verificar        (diz o que falta instalar)"
@@ -84,6 +87,7 @@ for arg in "$@"; do
     --diag) OPT_DIAG=1 ;;
     --no-webp) OPT_NO_WEBP=1 ;;
     --no-res) OPT_NO_RES=1 ;;
+    --sem-esticar) OPT_SEM_ESTICAR=1 ;;
     --mz-font) OPT_MZ_FONT=1 ;;
     --pngquant) OPT_PNGQUANT=1 ;;
     --diag-plugins) OPT_DIAG_PLUGINS=1 ;;
@@ -218,6 +222,7 @@ opts_repassar() {
   [ "$OPT_DIAG" -eq 1 ] && printf '%s\n' --diag
   [ "$OPT_NO_WEBP" -eq 1 ] && printf '%s\n' --no-webp
   [ "$OPT_NO_RES" -eq 1 ] && printf '%s\n' --no-res
+  [ "$OPT_SEM_ESTICAR" -eq 1 ] && printf '%s\n' --sem-esticar
   [ "$OPT_MZ_FONT" -eq 1 ] && printf '%s\n' --mz-font
   [ "$OPT_PNGQUANT" -eq 1 ] && printf '%s\n' --pngquant
   [ "$OPT_DIAG_PLUGINS" -eq 1 ] && printf '%s\n' --diag-plugins
@@ -4423,6 +4428,117 @@ def cmd_plugins_extras(www, pasta):
 
 
 
+JS_STRETCH = r'''
+//=============================================================================
+// NM_PortStretch.js v1.0 - Estica o jogo para preencher a tela do aparelho,
+// sem mudar a resolucao original (cenario e sprites continuam no lugar).
+// Mantem o toque alinhado com a imagem esticada. Nao altera dados do jogo.
+//=============================================================================
+/*:
+ * @plugindesc v1.0 Estica o jogo para tela cheia mantendo a resolucao original (PortLans).
+ * @author PortLans
+ */
+(function () {
+  'use strict';
+  var PREFIX = '[NM_PortStretch] ';
+  var G = (typeof window !== 'undefined') ? window : null;
+  if (!G || G.__NM_PortStretchLoaded) return;
+  G.__NM_PortStretchLoaded = true;
+
+  function log(s) { try { console.log(PREFIX + s); } catch (e) {} }
+
+  // Estica o canvas do jogo ate ocupar a tela, sem margens do centralizador do core.
+  function apply() {
+    try {
+      if (typeof Graphics === 'undefined' || !Graphics || !Graphics._canvas) return false;
+      var c = Graphics._canvas;
+      var w = window.innerWidth, h = window.innerHeight;
+      if (!w || !h) return false;
+      c.style.position = 'absolute';
+      c.style.left = '0px';
+      c.style.top = '0px';
+      c.style.marginLeft = '0px';
+      c.style.marginTop = '0px';
+      c.style.width = w + 'px';
+      c.style.height = h + 'px';
+      if (document.body) document.body.style.backgroundColor = '#000';
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // Converte posicao da tela (pagina) para coordenada do jogo, levando em conta o esticamento.
+  function pageToGame(px, py) {
+    var c = Graphics._canvas;
+    var r = c.getBoundingClientRect();
+    var gw = Graphics._width || c.width;
+    var gh = Graphics._height || c.height;
+    var x = (px - r.left) * gw / (r.width || gw);
+    var y = (py - r.top) * gh / (r.height || gh);
+    return { x: Math.round(x), y: Math.round(y) };
+  }
+
+  var ok = false;
+  function install() {
+    if (typeof Graphics === 'undefined' || !Graphics) return;
+    // Toque: o core converte a posicao do dedo com _pageToCanvasX/Y; redefine para a tela esticada.
+    if (typeof Graphics._pageToCanvasX === 'function') {
+      Graphics._pageToCanvasX = function (px) { return pageToGame(px, 0).x; };
+    }
+    if (typeof Graphics._pageToCanvasY === 'function') {
+      Graphics._pageToCanvasY = function (py) { return pageToGame(0, py).y; };
+    }
+    ok = apply();
+    setInterval(apply, 500);
+    window.addEventListener('resize', apply);
+    log('ATIVO v1.0 | tela esticada para ' + window.innerWidth + 'x' + window.innerHeight +
+        ' | resolucao do jogo mantida (' + (Graphics._width || '?') + 'x' + (Graphics._height || '?') + ')');
+  }
+
+  // Espera o Graphics existir (ele e criado no boot do jogo).
+  var tries = 0;
+  var t = setInterval(function () {
+    tries++;
+    if (typeof Graphics !== 'undefined' && Graphics && Graphics._canvas) {
+      clearInterval(t);
+      install();
+    } else if (tries > 200) {
+      clearInterval(t);
+      log('AVISO: canvas do jogo nao encontrado; tela nao foi esticada.');
+    }
+  }, 50);
+})();
+'''
+
+
+def cmd_estica(www):
+    """Instala o NM_PortStretch: estica o jogo sem mudar a resolucao original."""
+    pjs = os.path.join(www, "js", "plugins.js")
+    if not os.path.isfile(pjs):
+        print("      AVISO: plugins.js ausente; NM_PortStretch nao instalado.")
+        return
+    pdir = os.path.join(www, "js", "plugins")
+    os.makedirs(pdir, exist_ok=True)
+    with open(os.path.join(pdir, "NM_PortStretch.js"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(JS_STRETCH.lstrip("\n"))
+    raw = open(pjs, "r", encoding="utf-8-sig").read()
+    loc = localizar_plugins(raw)
+    if not loc:
+        print("      AVISO: lista de plugins nao localizada; NM_PortStretch nao registrado.")
+        return
+    ini, fim = loc
+    trecho = raw[ini + 1:fim]
+    if re.search(r'"name"\s*:\s*"NM_PortStretch"', trecho):
+        print("      NM_PortStretch ja registrado (ok).")
+        return
+    ent = {"name": "NM_PortStretch", "status": True,
+           "description": "Estica a tela mantendo a resolucao original do jogo", "parameters": {}}
+    entrada = json.dumps(ent, ensure_ascii=False, separators=(",", ":"))
+    sep = ",\n" if trecho.strip() else "\n"
+    with open(pjs, "w", encoding="utf-8", newline="\n") as f:
+        f.write(raw[:ini + 1] + "\n" + entrada + sep + raw[ini + 1:])
+    print("      NM_PortStretch instalado: tela esticada, resolucao original mantida.")
+
+
 COMANDOS = {
     "origem": cmd_origem,
     "extrair_apk": cmd_extrair_apk,
@@ -4444,6 +4560,7 @@ COMANDOS = {
     "automapper": cmd_automapper,
     "sanear_imagens": lambda d, j: cmd_sanear_imagens(d, int(j)),
     "perfil": cmd_perfil,
+    "estica": cmd_estica,
     "plugins_extras": cmd_plugins_extras,
     "aplicar_log": lambda *a: cmd_aplicar_log(*a),
     "guardian": lambda *a: cmd_guardian(*a),
@@ -4623,13 +4740,15 @@ etapa4_webp() {
 # [5/8] package.json, System.json e plugins
 # ----------------------------------------------------------------------------
 etapa5_config() {
+  local RES_ORIGINAL=0
+  if [ "$OPT_NO_RES" -eq 1 ] || [ "$OPT_SEM_ESTICAR" -eq 0 ]; then RES_ORIGINAL=1; fi
   echo "[5/8] Configurando package.json, pmjs.config.json, System.json e auditando plugins (MV/MZ)..."
-  py pacote "$DEST_DIR/package.json" "$NOME_LIMPO" "$OPT_NO_RES"
+  py pacote "$DEST_DIR/package.json" "$NOME_LIMPO" "$RES_ORIGINAL"
   local sys_file=""
   [ -f "$GAME_WWW/data/System.json" ] && sys_file="$GAME_WWW/data/System.json"
-  py pmjs_config "$DEST_DIR/pmjs.config.json" "$OPT_NO_RES" "$sys_file"
+  py pmjs_config "$DEST_DIR/pmjs.config.json" "$RES_ORIGINAL" "$sys_file"
   if [ -f "$GAME_WWW/data/System.json" ]; then
-    py sistema "$GAME_WWW/data/System.json" "$ENGINE_VER" "$OPT_NO_RES" "$OPT_MZ_FONT"
+    py sistema "$GAME_WWW/data/System.json" "$ENGINE_VER" "$RES_ORIGINAL" "$OPT_MZ_FONT"
   else
     echo "      AVISO: data/System.json nao encontrado."
   fi
@@ -4649,6 +4768,11 @@ etapa5_config() {
     py scenememory "$GAME_WWW"
   fi
   py safeboost "$GAME_WWW"
+  if [ "$OPT_SEM_ESTICAR" -eq 0 ]; then
+    py estica "$GAME_WWW"
+  else
+    echo "      [--sem-esticar] tela no tamanho definido pelo jogo/PortLans (sem esticar)."
+  fi
   if [ "$OPT_NO_GUARD" -eq 1 ]; then
     echo "      [--no-guard] NM_PortGuardian nao instalado."
   else

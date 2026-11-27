@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2-beta
+- Novo `NM_PortStretch`: estica a tela do jogo mantendo a resolução original; ligado por padrão.
+- Nova opção `--sem-esticar` (volta ao 800x600 forçado).
+- Padrão agora mantém a resolução original do jogo (equivale a `--no-res` sem a opção).
+- Adicionado ROADMAP.md com os critérios para a versão 1.0.
+- Não testado no aparelho ainda: esticamento e toque na tela esticada.
+
+
 ## 0.1-beta
 - Documentação: explicação de projeto hobista, guia de contribuição e aviso de que não é o jeito do PortMaster.
 - Primeira versão pública do PortLans RPGMAKER MV/MZ.

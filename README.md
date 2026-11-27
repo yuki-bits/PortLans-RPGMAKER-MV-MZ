@@ -24,7 +24,7 @@ Os plugins que o PortLans injeta (`NM_Port*`) são os de diagnóstico e desempen
 trazem plugins próprios, que o PortLans preserva ou corrige quando dão erro. A ideia é melhorar o desempenho e
 ajudar a achar o problema, sem mexer no conteúdo do jogo.
 
-**Quer ajudar?** Opiniões, sugestões e melhorias são bem-vindas. Veja [CONTRIBUINDO.md](CONTRIBUINDO.md).
+**Quer ajudar?** Opiniões, sugestões e melhorias são bem-vindas. Veja [CONTRIBUINDO.md](CONTRIBUINDO.md). Próximos passos e critérios para a versão 1.0: [ROADMAP.md](ROADMAP.md).
 
 ## ⚠️ Uso pessoal — leia isto
 
@@ -52,6 +52,7 @@ ajudar a achar o problema, sem mexer no conteúdo do jogo.
 | Plugin | Função |
 |---|---|
 | `NM_PortGuardian` | Corretor em tempo real: evita tela preta/crash por erro de plugin, imagem ou áudio; isola métodos quebrados; reinicia o loop; escreve a “saúde” do jogo no log. |
+| `NM_PortStretch` | Estica a tela do jogo até preencher o aparelho, mantendo a resolução original (sprites e cenário no lugar). Ligado por padrão; desligue com `--sem-esticar`. |
 | `NM_PortCompat` | Polyfills pontuais para o pmjs (DOM, fonte, bitmap). Não altera plugins originais. |
 | `NM_PortOptimizer` | Pula atualizações fora da tela e informa se ainda há margem de desempenho. |
 | `NM_PortSafeBoost` | Coleta de lixo (PIXI/V8) na troca de mapa. |
@@ -59,6 +60,14 @@ ajudar a achar o problema, sem mexer no conteúdo do jogo.
 | `NM_PortFix` (`--diag`) | Logger leve de FPS/frame skip. |
 
 O perfil do jogo (LEVE / MÉDIO / PESADO) é detectado sozinho; dá para forçar com `PORTLANS_PERFIL`.
+
+### Tamanho da tela (novo na 0.2-beta)
+
+- **Padrão:** o PortLans mantém a resolução original do jogo e instala o `NM_PortStretch`, que estica a imagem até a tela do aparelho. Pode haver leve distorção, sem barras pretas.
+- **`--sem-esticar`:** volta ao modo anterior, que força 800x600 no `System.json`. Use se a versão padrão der problema no seu aparelho.
+- **`--no-res`:** mantém a resolução original, sem mudar o `System.json`.
+
+> O esticamento foi testado só numa simulação. Ainda não foi confirmado no Knulli, inclusive o toque na tela esticada. Se algo ficar fora do lugar, relate com o modelo do aparelho e o log.
 
 ## Instalação (do zero, para iniciantes)
 
@@ -69,7 +78,7 @@ Você só precisa de um **celular Android** e do **Termux** (um terminal para An
 2. Abra o Termux e baixe o PortLans (copie e cole, uma linha de cada vez):
    ```sh
    pkg install -y git
-   git clone https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ
+   git clone https://github.com/SEU-USUARIO/PortLans-RPGMAKER-MV-MZ
    cd PortLans-RPGMAKER-MV-MZ
    ```
 3. Rode o instalador:
