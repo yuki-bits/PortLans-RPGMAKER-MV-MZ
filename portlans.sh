@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================================
-#  PortLans RPGMAKER MV/MZ - versao 0.1 beta
+#  PortLans RPGMAKER MV/MZ - versao 0.2 beta
 #
 #  Gera, a partir de uma copia SUA (legitima) de um jogo RPG Maker MV ou MZ
 #  (APK ou pasta), um port de USO PESSOAL para o seu Anbernic/R36S (Knulli + pmjs),
@@ -155,7 +155,7 @@ portlans_init() {
     return 0
   fi
   [ -f "$PORTLANS_DIR/LEIA-ME.txt" ] || cat > "$PORTLANS_DIR/LEIA-ME.txt" << 'TXT'
-PORTLANS RPGMAKER MV/MZ - versao 0.1 beta
+PORTLANS RPGMAKER MV/MZ - versao 0.2 beta
 
 O PortLans cria, a partir de uma copia SUA de um jogo RPG Maker MV/MZ (APK ou pasta),
 um port de USO PESSOAL para o seu Anbernic/R36S (Knulli + pmjs), direto do celular pelo Termux.

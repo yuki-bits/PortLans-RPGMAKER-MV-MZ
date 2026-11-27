@@ -78,7 +78,7 @@ Você só precisa de um **celular Android** e do **Termux** (um terminal para An
 2. Abra o Termux e baixe o PortLans (copie e cole, uma linha de cada vez):
    ```sh
    pkg install -y git
-   git clone https://github.com/SEU-USUARIO/PortLans-RPGMAKER-MV-MZ
+   git clone https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ
    cd PortLans-RPGMAKER-MV-MZ
    ```
 3. Rode o instalador:
@@ -135,7 +135,7 @@ Na primeira execução é criada a pasta `/storage/emulated/0/PortLans/` com:
 
 Uso avançado: `portlans --help`. Algo não funciona? `portlans --verificar` diz o que falta.
 
-## Status: 0.1 beta
+## Status: 0.2 beta
 
 - Testado em uma pequena coleção de jogos do próprio autor; **pode falhar em outros**. Não há garantia.
 - O desempenho depende do jogo e do aparelho (carregamento/IO lento não é corrigido por plugin).
