@@ -1,0 +1,5 @@
+*.apk
+*.log
+log.txt
+/PortLans/
+*.bak_*
