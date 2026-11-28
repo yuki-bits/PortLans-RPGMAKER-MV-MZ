@@ -38,7 +38,7 @@
 # =============================================================================
 set -Ee
 
-PORTLANS_VERSAO="0.2-beta"
+PORTLANS_VERSAO="0.3-beta"
 PORTLANS_DIR="${PORTLANS_DIR:-/storage/emulated/0/PortLans}"
 PASTA_APK="$PORTLANS_DIR/1 - Coloque seu APK aqui"
 BASE_PORTS="${BASE_PORTS:-$PORTLANS_DIR/2 - Jogos portados}"
@@ -324,6 +324,7 @@ verificar_ambiente() {
   fi
   if command -v dwebp >/dev/null 2>&1; then ok "dwebp (alternativa para converter .webp)"; else opc "dwebp ausente (so ajuda se o Pillow nao tiver WebP) -> pkg install libwebp"; fi
   if command -v pngquant >/dev/null 2>&1; then ok "pngquant"; else opc "pngquant ausente (so para a opcao --pngquant) -> pkg install pngquant"; fi
+  if command -v ffmpeg >/dev/null 2>&1; then ok "ffmpeg (necessario para converter audio .m4a)"; else nok "ffmpeg ausente -> rode: pkg install ffmpeg"; fi
   if [ -d "$PORTLANS_DIR" ]; then ok "pasta do PortLans: $PORTLANS_DIR"; else opc "pasta do PortLans ainda nao criada (sera criada ao rodar: portlans)"; fi
   if [ -n "${PREFIX:-}" ] && [ -x "$PREFIX/bin/portar" ] && [ -x "$PREFIX/bin/correcao" ]; then
     ok "comandos portar / correcao instalados"
@@ -4539,6 +4540,23 @@ def cmd_estica(www):
     print("      NM_PortStretch instalado: tela esticada, resolucao original mantida.")
 
 
+def cmd_limpar_gamefont_css(www):
+    """Remove linhas de comentario com url() no gamefont.css que travam o pmjs."""
+    css_path = os.path.join(www, "fonts", "gamefont.css")
+    if not os.path.isfile(css_path): return
+    txt, enc = ler_texto_enc(css_path)
+    novas = []
+    alterou = False
+    for ln in txt.splitlines():
+        if "/*" in ln and "url(" in ln and "*/" in ln:
+            alterou = True
+            continue
+        novas.append(ln)
+    if alterou:
+        with open(css_path, "w", encoding=enc, newline="") as f:
+            f.write("\n".join(novas))
+        print("      gamefont.css limpo (removeu url() comentado).")
+
 COMANDOS = {
     "origem": cmd_origem,
     "extrair_apk": cmd_extrair_apk,
@@ -4566,6 +4584,9 @@ COMANDOS = {
     "guardian": lambda *a: cmd_guardian(*a),
     "portcompat": cmd_portcompat,
     "auditoria": cmd_auditoria,
+    "converter_audio": cmd_converter_audio,
+    "aplicar_otimizacoes": cmd_aplicar_otimizacoes,
+    "limpar_gamefont_css": cmd_limpar_gamefont_css,
 }
 
 if __name__ == "__main__":
@@ -4573,6 +4594,55 @@ if __name__ == "__main__":
         print("v3lib: comando invalido")
         sys.exit(2)
     COMANDOS[sys.argv[1]](*sys.argv[2:])
+# --------------------------------------------------------- 9. AUDIO E OTIMIZACOES
+def cmd_converter_audio(www):
+    audio_dir = os.path.join(www, "audio")
+    if not os.path.isdir(audio_dir): return
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        print("      AVISO: ffmpeg nao encontrado. Pulei a conversao de .m4a para .ogg.")
+        return
+    m4as = []
+    for root, _, files in os.walk(audio_dir):
+        for f in files:
+            if f.lower().endswith(".m4a"): m4as.append(os.path.join(root, f))
+    if not m4as: return
+    def conv(src):
+        dst = os.path.splitext(src)[0] + ".ogg"
+        try:
+            subprocess.run([ffmpeg, "-y", "-i", src, "-c:a", "libvorbis", "-q:a", "5", dst], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+            return True
+        except Exception: return False
+    barra = Barra(len(m4as), "m4a->ogg ")
+    ok = 0
+    feito = 0
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for sucesso in ex.map(conv, m4as):
+            feito += 1
+            if sucesso: ok += 1
+            barra.passo(feito)
+    print("      Convertidos %d/%d audios .m4a para .ogg." % (ok, len(m4as)))
+
+def cmd_aplicar_otimizacoes(www):
+    p_js = os.path.join(www, "js", "plugins.js")
+    if not os.path.isfile(p_js): return
+    txt, enc = ler_texto_enc(p_js)
+    loc = localizar_plugins(txt)
+    if not loc: return
+    arr = lista_de_texto(txt[loc[0]:loc[1]+1])
+    if not arr: return
+    alvos = ["NM_PortOptimizer", "NM_PortSceneMemory", "NM_PortSafeBoost"]
+    mudou = False
+    for p in arr:
+        if isinstance(p, dict) and p.get("name") in alvos and p.get("status") is not True:
+            p["status"] = True
+            mudou = True
+    if mudou:
+        novo_arr = json.dumps(arr, ensure_ascii=False, indent=2)
+        txt_novo = txt[:loc[0]] + novo_arr + txt[loc[1]+1:]
+        with open(p_js, "w", encoding=enc, newline="") as f: f.write(txt_novo)
+        print("      Otimizadores NM_Port* ativados.")
+
 PYLIB
 
 py() { python3 "$WORK/v3lib.py" "$@"; }
@@ -4734,6 +4804,9 @@ etapa4_webp() {
   if [ "$OPT_PNGQUANT" -eq 1 ] && [ -d "$GAME_WWW/img" ]; then
     py pngquant "$GAME_WWW/img" "${PORTLANS_JOBS:-4}"
   fi
+
+  py converter_audio "$GAME_WWW"
+  py limpar_gamefont_css "$GAME_WWW"
 }
 
 # ----------------------------------------------------------------------------
@@ -4768,6 +4841,7 @@ etapa5_config() {
     py scenememory "$GAME_WWW"
   fi
   py safeboost "$GAME_WWW"
+  py aplicar_otimizacoes "$GAME_WWW"
   if [ "$OPT_SEM_ESTICAR" -eq 0 ]; then
     py estica "$GAME_WWW"
   else
