@@ -81,6 +81,29 @@ O passo a passo completo, com explicações de cada tela, está em **[docs/TUTOR
 
 ---
 
+## Como atualizar
+
+**Jeito mais fácil (online):**
+
+```sh
+portlans --atualizar
+```
+
+Ele compara a sua versão com a do GitHub. Se houver uma nova, pergunta se você quer atualizar, guarda um backup
+da versão atual e troca. Seus ports e seus logs **não são tocados**.
+
+**Jeito pelo repositório (quem instalou com `git clone`):**
+
+```sh
+cd PortLans-RPGMAKER-MV-MZ
+git pull
+bash instalar.sh
+```
+
+Veja os detalhes e como voltar para a versão anterior em [docs/TUTORIAL.md](docs/TUTORIAL.md).
+
+---
+
 ## Comandos principais
 
 | Comando | Para quê |
@@ -88,6 +111,7 @@ O passo a passo completo, com explicações de cada tela, está em **[docs/TUTOR
 | `portar` | Gera o port a partir do APK ou da pasta que você colocou na pasta 1. |
 | `correcao` | Lê os logs da pasta 5 e prepara as correções na pasta 6. |
 | `portlans --verificar` | Diz o que está faltando no seu ambiente. |
+| `portlans --atualizar` | Baixa a versão mais recente do GitHub e troca a que o Termux usa (faz backup antes). |
 | `portlans --help` | Lista todas as opções avançadas. |
 
 ---

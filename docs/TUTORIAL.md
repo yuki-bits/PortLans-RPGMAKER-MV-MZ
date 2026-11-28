@@ -88,7 +88,30 @@ O log fica guardado na pasta 5 e é lido de novo quando você gerar o port.
 
 ## Parte 5 — Atualizar o PortLans
 
-Quando sair uma versão nova:
+Quando sair uma versão nova (veja as novidades na página de *Releases* do GitHub), há dois jeitos.
+
+### Jeito 1: online, com um comando
+
+```sh
+portlans --atualizar
+```
+
+O que acontece:
+
+1. O PortLans baixa o `portlans.sh` mais recente do GitHub.
+2. Confere se o arquivo é mesmo o PortLans (tamanho, versão e sintaxe). Se algo estiver estranho, **não troca nada**.
+3. Mostra a versão nova e pergunta `Atualizar agora? [s/N]`. Digite `s` para continuar.
+4. Guarda um **backup** da versão atual em `PortLans/_sistema/backup/`.
+5. Troca a cópia que os comandos `portar`, `correcao` e `portlans` usam.
+
+Seus ports (pasta 2), seus logs (pasta 5) e suas correções (pasta 6) **não são tocados**.
+
+**Para voltar para a versão anterior:** copie o arquivo da pasta `_sistema/backup/` por cima de
+`_sistema/portlans_atual.sh`.
+
+> Precisa de internet e do `curl` (`pkg install curl`). Se aparecer "nao consegui baixar", confira a conexão.
+
+### Jeito 2: pelo repositório (quem instalou com `git clone`)
 
 ```sh
 cd PortLans-RPGMAKER-MV-MZ
@@ -97,7 +120,17 @@ bash instalar.sh
 ```
 
 - `git pull` baixa as mudanças sem apagar o que você já tem.
-- Seus ports e seus logs em `/storage/emulated/0/PortLans/` continuam lá.
+- `bash instalar.sh` atualiza as dependências e a cópia que os comandos usam.
+
+### Sem git? (primeira instalação ou conserto)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/main/portlans.sh -o portlans.sh
+bash portlans.sh --instalar-comandos
+```
+
+Antes, instale o que o PortLans usa: `pkg install -y python python-pillow ffmpeg curl` e rode
+`termux-setup-storage`.
 
 ---
 

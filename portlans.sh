@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================================
-#  PortLans RPGMAKER MV/MZ - versao 0.2 beta
+#  PortLans RPGMAKER MV/MZ - versao 0.3 beta
 #
 #  Gera, a partir de uma copia SUA (legitima) de um jogo RPG Maker MV ou MZ
 #  (APK ou pasta), um port de USO PESSOAL para o seu Anbernic/R36S (Knulli + pmjs),
@@ -18,6 +18,7 @@
 #    portlans.sh --aplicar-log <log.txt> [pasta_do_port]
 #    portlans.sh --instalar-comandos      cria os comandos portar / correcao / portlans no Termux
 #    portlans.sh --verificar              confere se o celular tem tudo que o PortLans precisa
+#    portlans.sh --atualizar              baixa a versao mais recente do GitHub (com backup da atual)
 #
 #  Opcoes de port:
 #    --diag             instala o logger NM_PortFix.js (FPS / frame skip)
@@ -68,6 +69,7 @@ OPT_APLICAR_LOG=0
 OPT_CORRIGIR=0
 OPT_INSTALAR=0
 OPT_VERIFICAR=0
+OPT_ATUALIZAR=0
 MODO_AUTO=0
 ENTRADA2=""
 
@@ -78,6 +80,7 @@ uso() {
   echo "Corrigir um port a partir do log: portlans.sh --aplicar-log <log.txt> [pasta_do_port]"
   echo "Comandos no Termux: portlans.sh --instalar-comandos  (cria: portar, correcao, portlans)"
   echo "Conferir o celular  : portlans.sh --verificar        (diz o que falta instalar)"
+  echo "Atualizar o PortLans: portlans --atualizar           (baixa a versao mais recente do GitHub)"
   echo "Primeira vez? Rode: bash instalar.sh   (instala o que falta)  e depois: portlans --verificar"
 }
 
@@ -97,6 +100,7 @@ for arg in "$@"; do
     --corrigir) OPT_CORRIGIR=1 ;;
     --instalar-comandos) OPT_INSTALAR=1 ;;
     --verificar) OPT_VERIFICAR=1 ;;
+    --atualizar) OPT_ATUALIZAR=1 ;;
     -h|--help) uso; exit 0 ;;
     -*) echo "ERRO: opcao desconhecida: $arg"; uso; exit 2 ;;
     *)
@@ -155,7 +159,7 @@ portlans_init() {
     return 0
   fi
   [ -f "$PORTLANS_DIR/LEIA-ME.txt" ] || cat > "$PORTLANS_DIR/LEIA-ME.txt" << 'TXT'
-PORTLANS RPGMAKER MV/MZ - versao 0.2 beta
+PORTLANS RPGMAKER MV/MZ - versao 0.3 beta
 
 O PortLans cria, a partir de uma copia SUA de um jogo RPG Maker MV/MZ (APK ou pasta),
 um port de USO PESSOAL para o seu Anbernic/R36S (Knulli + pmjs), direto do celular pelo Termux.
@@ -340,8 +344,85 @@ verificar_ambiente() {
   return "$falta"
 }
 
+# ----------------------------------------------------------------------------
+# Atualizacao online: baixa o portlans.sh mais recente do GitHub e troca a copia
+# usada pelos comandos portar / correcao / portlans. Faz backup antes e so troca
+# se o arquivo baixado passar nas checagens. Nao mexe nos seus ports nem nos logs.
+# ----------------------------------------------------------------------------
+atualizar_online() {
+  local url dest tmp novo_v atual_v maior resp bk
+  url="${PORTLANS_URL_ATUALIZACAO:-https://raw.githubusercontent.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/main/portlans.sh}"
+  dest="$PASTA_SISTEMA/portlans_atual.sh"
+  echo "== PortLans: procurando atualizacao (versao instalada: $PORTLANS_VERSAO)"
+  if ! command -v curl >/dev/null 2>&1; then
+    echo "ERRO: curl nao encontrado. Rode: pkg install curl"
+    return 1
+  fi
+  if ! mkdir -p "$PASTA_SISTEMA/backup" 2>/dev/null; then
+    echo "ERRO: nao consegui criar '$PASTA_SISTEMA'. Rode antes: termux-setup-storage"
+    return 1
+  fi
+  tmp="$(mktemp "${TMPDIR:-/tmp}/portlans_novo_XXXXXX")" || { echo "ERRO: nao consegui criar arquivo temporario."; return 1; }
+  if ! curl -fsSL --connect-timeout 15 --max-time 180 -o "$tmp" "$url"; then
+    rm -f "$tmp"
+    echo "ERRO: nao consegui baixar a atualizacao. Verifique a internet e tente de novo."
+    return 1
+  fi
+  # checagens de seguranca antes de trocar qualquer coisa
+  if [ "$(wc -c < "$tmp")" -lt 100000 ] || ! head -n 1 "$tmp" | grep -q '^#!'; then
+    rm -f "$tmp"
+    echo "ERRO: o arquivo baixado nao parece ser o portlans.sh (tamanho/formato inesperado). Nada foi alterado."
+    return 1
+  fi
+  novo_v=$(grep -m1 '^PORTLANS_VERSAO=' "$tmp" | cut -d'"' -f2 || true)
+  if [ -z "$novo_v" ]; then
+    rm -f "$tmp"
+    echo "ERRO: o arquivo baixado nao informa a versao. Nada foi alterado."
+    return 1
+  fi
+  if ! bash -n "$tmp" 2>/dev/null; then
+    rm -f "$tmp"
+    echo "ERRO: o arquivo baixado tem erro de sintaxe. Nada foi alterado."
+    return 1
+  fi
+  atual_v="$PORTLANS_VERSAO"
+  if [ "$novo_v" = "$atual_v" ]; then
+    rm -f "$tmp"
+    echo "== Voce ja esta na versao mais recente ($atual_v)."
+    return 0
+  fi
+  maior=$(printf '%s\n%s\n' "$atual_v" "$novo_v" | sort -V | tail -n 1)
+  if [ "$maior" != "$novo_v" ]; then
+    rm -f "$tmp"
+    echo "== A versao do GitHub ($novo_v) e mais antiga que a sua ($atual_v). Nada foi alterado."
+    return 0
+  fi
+  echo "== Nova versao encontrada: $novo_v (a sua: $atual_v)"
+  read -r -p "   Atualizar agora? Um backup da versao atual sera guardado. [s/N] " resp || resp="n"
+  case "$resp" in s|S|sim|SIM|y|Y) ;; *) rm -f "$tmp"; echo "== Cancelado. Nada foi alterado."; return 0 ;; esac
+  if [ -f "$dest" ]; then
+    bk="$PASTA_SISTEMA/backup/portlans_${atual_v}_$(date +%Y%m%d_%H%M%S).sh"
+    cp -f -- "$dest" "$bk" 2>/dev/null && echo "   Backup guardado em: $bk"
+  fi
+  cp -f -- "$tmp" "$dest.novo" && mv -f -- "$dest.novo" "$dest" && chmod +x "$dest" 2>/dev/null || true
+  rm -f "$tmp"
+  if [ "$(grep -m1 '^PORTLANS_VERSAO=' "$dest" 2>/dev/null | cut -d'"' -f2)" = "$novo_v" ]; then
+    echo "== PortLans atualizado para $novo_v. Seus ports e logs nao foram tocados."
+    echo "   Para ver as novidades: https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/releases"
+    echo "   Para voltar atras, copie o backup de volta para: $dest"
+    return 0
+  fi
+  echo "ERRO: a troca nao foi confirmada. Se algo parecer errado, restaure o backup em '$PASTA_SISTEMA/backup'."
+  return 1
+}
+
 if [ "$OPT_VERIFICAR" -eq 1 ]; then
   verificar_ambiente
+  exit $?
+fi
+
+if [ "$OPT_ATUALIZAR" -eq 1 ]; then
+  atualizar_online
   exit $?
 fi
 
