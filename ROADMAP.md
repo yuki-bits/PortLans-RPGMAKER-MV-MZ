@@ -11,9 +11,9 @@ Uma versão só vira 1.0 quando todos os critérios abaixo estiverem marcados.
 - [ ] **Relatos de 2 aparelhos ou versões do Knulli diferentes**, feitos por pessoas além do autor.
 - [ ] **Limites conhecidos documentados** no README (I/O lento, preparo longo de imagens, Spine).
 - [ ] **Pasta `tests/` rodando sem erro**, com fixtures fictícias (APK falso, `plugins.js` mínimo).
-- [ ] **`COMPATIBILIDADE.md` criado** com a tabela de relatos (engine, aparelho, versão do Knulli, resultado).
+- [x] **`COMPATIBILIDADE.md` criado** com a tabela de relatos (engine, aparelho, versão do Knulli, resultado).
 - [ ] **Titular da licença definido** (hoje está "PortLans contributors").
-- [ ] **Agradecimentos** ao pmjs, ao PortMaster e às ferramentas usadas.
+- [x] **Agradecimentos** ao pmjs, ao PortMaster e às ferramentas usadas.
 
 ## Já feito (0.1 beta)
 
