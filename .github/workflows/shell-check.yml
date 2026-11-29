@@ -1,0 +1,29 @@
+name: Shell checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      - name: Check Bash syntax
+        run: |
+          bash -n instalar.sh
+          bash -n portlans.sh
+          bash -n tests/test_installer.sh
+
+      - name: Run installer smoke tests
+        run: bash tests/test_installer.sh
+
+      - name: Run ShellCheck
+        run: shellcheck -S error instalar.sh portlans.sh tests/test_installer.sh
