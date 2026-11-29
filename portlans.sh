@@ -4638,38 +4638,6 @@ def cmd_limpar_gamefont_css(www):
             f.write("\n".join(novas))
         print("      gamefont.css limpo (removeu url() comentado).")
 
-COMANDOS = {
-    "origem": cmd_origem,
-    "extrair_apk": cmd_extrair_apk,
-    "normalizar": cmd_normalizar,
-    "webp": lambda d, j: cmd_webp(d, int(j)),
-    "limpar_webp": cmd_limpar_webp,
-    "pngquant": lambda d, j: cmd_pngquant(d, int(j)),
-    "pacote": lambda p, n, r: cmd_pacote(p, n, r == "1"),
-    "pmjs_config": lambda *args: cmd_pmjs_config(*args),
-    "sistema": lambda p, e, r, f: cmd_sistema(p, e, r == "1", f == "1"),
-    "plugins": lambda *args: cmd_plugins(*args),
-    "intro_assets": cmd_intro_assets,
-    "intro_js": cmd_intro_js,
-    "diag": cmd_diag,
-    "optimizer": cmd_optimizer,
-    "memoryui": cmd_memoryui,
-    "scenememory": cmd_scenememory,
-    "safeboost": cmd_safeboost,
-    "automapper": cmd_automapper,
-    "sanear_imagens": lambda d, j: cmd_sanear_imagens(d, int(j)),
-    "perfil": cmd_perfil,
-    "estica": cmd_estica,
-    "plugins_extras": cmd_plugins_extras,
-    "aplicar_log": lambda *a: cmd_aplicar_log(*a),
-    "guardian": lambda *a: cmd_guardian(*a),
-    "portcompat": cmd_portcompat,
-    "auditoria": cmd_auditoria,
-    "converter_audio": cmd_converter_audio,
-    "aplicar_otimizacoes": cmd_aplicar_otimizacoes,
-    "limpar_gamefont_css": cmd_limpar_gamefont_css,
-}
-
 # --------------------------------------------------------- 9. AUDIO E OTIMIZACOES
 def cmd_converter_audio(www):
     audio_dir = os.path.join(www, "audio")
@@ -4718,6 +4686,38 @@ def cmd_aplicar_otimizacoes(www):
         txt_novo = txt[:loc[0]] + novo_arr + txt[loc[1]+1:]
         with open(p_js, "w", encoding=enc, newline="") as f: f.write(txt_novo)
         print("      Otimizadores NM_Port* ativados.")
+
+COMANDOS = {
+    "origem": cmd_origem,
+    "extrair_apk": cmd_extrair_apk,
+    "normalizar": cmd_normalizar,
+    "webp": lambda d, j: cmd_webp(d, int(j)),
+    "limpar_webp": cmd_limpar_webp,
+    "pngquant": lambda d, j: cmd_pngquant(d, int(j)),
+    "pacote": lambda p, n, r: cmd_pacote(p, n, r == "1"),
+    "pmjs_config": lambda *args: cmd_pmjs_config(*args),
+    "sistema": lambda p, e, r, f: cmd_sistema(p, e, r == "1", f == "1"),
+    "plugins": lambda *args: cmd_plugins(*args),
+    "intro_assets": cmd_intro_assets,
+    "intro_js": cmd_intro_js,
+    "diag": cmd_diag,
+    "optimizer": cmd_optimizer,
+    "memoryui": cmd_memoryui,
+    "scenememory": cmd_scenememory,
+    "safeboost": cmd_safeboost,
+    "automapper": cmd_automapper,
+    "sanear_imagens": lambda d, j: cmd_sanear_imagens(d, int(j)),
+    "perfil": cmd_perfil,
+    "estica": cmd_estica,
+    "plugins_extras": cmd_plugins_extras,
+    "aplicar_log": lambda *a: cmd_aplicar_log(*a),
+    "guardian": lambda *a: cmd_guardian(*a),
+    "portcompat": cmd_portcompat,
+    "auditoria": cmd_auditoria,
+    "converter_audio": cmd_converter_audio,
+    "aplicar_otimizacoes": cmd_aplicar_otimizacoes,
+    "limpar_gamefont_css": cmd_limpar_gamefont_css,
+}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in COMANDOS:
