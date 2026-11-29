@@ -4670,11 +4670,6 @@ COMANDOS = {
     "limpar_gamefont_css": cmd_limpar_gamefont_css,
 }
 
-if __name__ == "__main__":
-    if len(sys.argv) < 2 or sys.argv[1] not in COMANDOS:
-        print("v3lib: comando invalido")
-        sys.exit(2)
-    COMANDOS[sys.argv[1]](*sys.argv[2:])
 # --------------------------------------------------------- 9. AUDIO E OTIMIZACOES
 def cmd_converter_audio(www):
     audio_dir = os.path.join(www, "audio")
@@ -4723,6 +4718,12 @@ def cmd_aplicar_otimizacoes(www):
         txt_novo = txt[:loc[0]] + novo_arr + txt[loc[1]+1:]
         with open(p_js, "w", encoding=enc, newline="") as f: f.write(txt_novo)
         print("      Otimizadores NM_Port* ativados.")
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] not in COMANDOS:
+        print("v3lib: comando invalido")
+        sys.exit(2)
+    COMANDOS[sys.argv[1]](*sys.argv[2:])
 
 PYLIB
 
