@@ -3,3 +3,6 @@
 log.txt
 /PortLans/
 *.bak_*
+/.portlans-trust.sha256
+/.portlans-trust.sha256.tmp.*
+/.portlans-update.*
