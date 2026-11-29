@@ -19,6 +19,44 @@ consoles Anbernic / R36S com **Knulli + runtime pmjs**. Tudo é feito direto do 
 
 ---
 
+## Comece em 5 minutos
+
+> Android + Termux + uma cópia sua de um jogo RPG Maker MV/MZ.
+
+```sh
+pkg install -y git
+git clone https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ
+cd PortLans-RPGMAKER-MV-MZ
+bash instalar.sh
+portlans --verificar
+```
+
+1. Autorize o acesso ao armazenamento com `termux-setup-storage`, se solicitado.
+2. Coloque o APK ou a pasta do jogo em `1 - Coloque seu APK aqui`.
+3. Execute `portar`.
+4. Copie a pasta gerada e o arquivo `.sh` para `roms/ports/` no console.
+
+### Fluxo do RPG Maker
+
+```text
+APK ou pasta MV/MZ
+       |
+       v
+Identificação e extração
+       |
+       v
+Normalização e conversão de mídia
+       |
+       v
+Configuração pmjs e controles
+       |
+       v
+Plugins NM_Port* conforme perfil
+       |
+       v
+Pasta do port + launcher .sh
+```
+
 ## Para quem é este projeto
 
 Foi feito por um hobista, de leigo para leigo. Se você nunca programou, tudo bem: o log mostra cada etapa, e os
@@ -139,7 +177,47 @@ Veja os detalhes e como voltar para a versão anterior em [docs/TUTORIAL.md](doc
 
 ---
 
+## Diagnóstico: o jogo travou?
+
+1. Copie o `log.txt` da pasta do port no console.
+2. Coloque-o em `5 - Correcao de jogo`.
+3. Execute `correcao`.
+4. Leia `6 - Correcoes prontas/<projeto>/COMO_APLICAR.txt`.
+
+A correção automática do RPG Maker pode preparar arquivos corrigidos do port e aprender padrões de plugins problemáticos. Ela não altera o APK nem a cópia original, não envia arquivos ao console e não garante corrigir erros desconhecidos. Mantenha a pasta-fonte em `2 - Jogos portados`.
+
+Ao pedir ajuda, informe modelo do console, firmware e versão, versão do PortLans, engine MV/MZ, sintoma e log. Remova dados pessoais antes de publicar.
+
+## Compatibilidade: expectativas
+
+| Cenário | Situação | Observação |
+|---|---|---|
+| MV com assets leves | Testado em casos do projeto | Não significa compatibilidade universal. |
+| MZ | Testado em casos do projeto | Plugins e recursos específicos podem exigir ajustes. |
+| Muitos plugins ou plugins mobile | Pode exigir ajustes | Wrappers de toque/APK podem ser incompatíveis com pmjs. |
+| Vídeos e mídia muito pesados | Não garantido | 1 GB de RAM pode ser insuficiente. |
+| APK com assets criptografados | Não suportado | O PortLans não descriptografa nem remove proteção. |
+| Jogos sem teste registrado | Não testado | Relate o resultado com log e configuração. |
+
+## Por que PMJS aqui e NW.js no TyranoScript?
+
+O PortLans RPG Maker foi construído para a runtime `pmjs`, usada neste projeto para executar jogos MV/MZ e suas configurações específicas. Já os jogos TyranoScript dependem de APIs de navegador. Nos testes desse projeto, o `pmjs` não ofereceu compatibilidade suficiente, por isso o TyranoScript usa NW.js ARM64. As runtimes não são intercambiáveis.
+
+## PortLans e PortMaster
+
+| Ferramenta | Função |
+|---|---|
+| PortLans | Prepara localmente um port pessoal a partir da sua cópia do jogo. |
+| PortMaster | Ecossistema usado pelo console para instalar e executar ports compatíveis. |
+| Resultado do PortLans | Port para uso no seu próprio aparelho, não para redistribuição. |
+
+## Simulação e pré-verificação
+
+Use `portlans --verificar` antes de portar. **Ainda não existe `--dry-run` implementado**; não use essa opção esperando uma simulação. Faça testes com uma cópia do jogo e mantenha o original intacto.
+
 ## Documentação
+
+- [Histórico de versões](CHANGELOG.md)
 
 - [Tutorial completo (passo a passo para iniciantes)](docs/TUTORIAL.md)
 - [Como funciona a correção automática](docs/CORRECAO-AUTOMATICA.md)
