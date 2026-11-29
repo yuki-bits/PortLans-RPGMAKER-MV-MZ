@@ -131,17 +131,17 @@ bash instalar.sh
 
 **Fixar uma versão do atualizador (opcional):**
 
-Por padrão, o instalador consulta a branch móvel `main`. Para usar uma referência específica, informe `PORTLANS_REF` com uma tag existente ou o SHA completo de um commit:
+Por padrão, o instalador consulta a branch móvel `main`. Para usar uma referência específica, informe `PORTLANS_REF` com uma tag que aponte para a versão desejada ou o SHA completo de um commit:
 
 ```sh
-# Exemplo com uma tag (quando publicada)
-PORTLANS_REF=v0.3-beta bash instalar.sh
+# Use o nome de uma tag criada para a versão desejada
+PORTLANS_REF=<tag-publicada> bash instalar.sh
 
-# Exemplo fixando exatamente este commit integrado
+# Exemplo fixando exatamente o commit integrado do atualizador
 PORTLANS_REF=e85f16a7cdfb555b7a860f3bad2c8928a8fa521d bash instalar.sh
 ```
 
-A referência fixa a origem dos arquivos baixados; ela não substitui a confirmação quando os hashes diferem do registro local. `PORTLANS_FORCE_UPDATE=1` pula a confirmação, mas **não** permite trocar um instalador protegido por uma versão sem a proteção contra downgrade.
+A tag antiga `v0.3-beta` aponta para um commit anterior a esta atualização; não a use para instalar o atualizador protegido. A referência fixa a origem dos arquivos baixados, mas não substitui a confirmação quando os hashes diferem do registro local. `PORTLANS_FORCE_UPDATE=1` pula a confirmação, mas **não** permite trocar um instalador protegido por uma versão sem essa proteção contra downgrade.
 
 ## Comandos principais
 
