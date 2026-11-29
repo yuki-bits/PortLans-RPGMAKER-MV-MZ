@@ -205,6 +205,8 @@ Use `portlans --verificar` antes de portar. **Ainda não existe `--dry-run` impl
 ## Documentação
 
 - [Histórico de versões](CHANGELOG.md)
+- [Política de segurança e modelo de confiança](SECURITY.md)
+- [Testes automatizados](tests/test_installer.sh) (também executados no GitHub Actions)
 
 - [Tutorial completo (passo a passo para iniciantes)](docs/TUTORIAL.md)
 - [Como funciona a correção automática](docs/CORRECAO-AUTOMATICA.md)
