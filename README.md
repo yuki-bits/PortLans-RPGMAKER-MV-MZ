@@ -62,6 +62,77 @@ Você precisa de um **celular ou tablet Android** e do **Termux** (instale pelo 
 
 ```sh
 pkg install -y git
-git clone [https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ)
+git clone https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ
 cd PortLans-RPGMAKER-MV-MZ
 bash instalar.sh
+```
+
+---
+
+## Como atualizar
+
+**Jeito mais fácil (online):**
+
+```sh
+portlans --atualizar
+```
+
+Ele compara a sua versão com a do GitHub. Se houver uma nova, salva um backup da versão atual em `_sistema/backup/` e atualiza sem tocar nos seus ports nem nos seus logs.
+
+**Jeito pelo repositório (quem instalou com `git clone`):**
+
+```sh
+cd PortLans-RPGMAKER-MV-MZ
+git pull
+bash instalar.sh
+```
+
+---
+
+## Comandos principais
+
+| Comando | Para quê |
+|---|---|
+| `portar` | Gera o port a partir do APK ou da pasta colocada na pasta 1. |
+| `correcao` | Lê os logs da pasta 5 e prepara as correções prontas na pasta 6. |
+| `portlans --verificar` | Confere se o Termux, Python, Pillow, FFmpeg e pastas estão prontos. |
+| `portlans --atualizar` | Baixa a versão mais recente do GitHub e atualiza (faz backup antes). |
+| `portlans --help` | Lista todas as opções avançadas (`--sem-esticar`, `--intro`, `--pngquant`, `--diag`). |
+
+---
+
+## Pastas no Android (em `/storage/emulated/0/PortLans/`)
+
+| Pasta | Para quê |
+|---|---|
+| `1 - Coloque seu APK aqui` | Entrada: coloque aqui o APK ou a pasta do jogo RPG Maker MV/MZ. |
+| `2 - Jogos portados` | Saída: pasta do port pronto + arquivo `.sh`. Copie ambos para `roms/ports/` do aparelho. |
+| `3 - Plugins injetados` | Cópia dos plugins `NM_Port*.js` injetados (e subpasta para seus plugins extras). |
+| `4 - Log do codigo (Termux)` | Log de cada port gerado no Termux. |
+| `5 - Correcao de jogo` | Coloque aqui o `log.txt` dos jogos que travaram no console. |
+| `6 - Correcoes prontas` | Uma pasta por jogo com os arquivos corrigidos, relatório e `COMO_APLICAR.txt`. |
+| `_sistema` | Memória interna, lista aprendida de plugins, mídia de introdução e backups. |
+
+---
+
+## O que o PortLans **não** faz
+
+- Não apaga nem altera a cópia original do seu jogo (trabalha sempre sobre uma cópia).
+- Não inclui a runtime `pmjs_v1.squashfs` nem arquivos de jogos comerciais.
+- Não descriptografa assets protegidos (`.rpgmvp`, `.rpgmvo`, etc.).
+- Não garante 100% de compatibilidade em todos os jogos; casos complexos exigem ajuste manual.
+
+---
+
+## Documentação
+
+- [Tutorial completo (passo a passo para iniciantes)](docs/TUTORIAL.md)
+- [Como funciona a correção automática](docs/CORRECAO-AUTOMATICA.md)
+- [Bugs conhecidos](KNOWN_ISSUES.md)
+- [Compatibilidade: relatos de aparelhos e jogos](COMPATIBILIDADE.md)
+- [Agradecimentos e ferramentas usadas](AGRADECIMENTOS.md)
+- [Como ajudar](CONTRIBUINDO.md) e [Roadmap](ROADMAP.md)
+
+## Licença
+
+[MIT](LICENSE). Vale para o código e documentação do PortLans. Os jogos e a runtime `pmjs` pertencem aos seus respectivos autores.
