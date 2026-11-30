@@ -11,23 +11,23 @@ no dicionário do final. Não é necessário saber inglês, Linux ou JavaScript 
 
 ## Sumário
 
-1. Parte 1 — O que é um port, afinal
-2. Parte 2 — As três camadas de um port
-3. Parte 3 — O mapa de pastas (uma a uma)
-4. Parte 4 — A montagem, passo a passo
-5. Parte 5 — O que é a runtime `pmjs` e por que ela existe
-6. Parte 6 — Plugins: o que são, por que quebram e como são domados
-7. Parte 7 — Tela, tiles e CG: a aula do modo nativo
-8. Parte 8 — Controles e saves
-9. Parte 9 — Para que tipo de projeto serve
-10. Parte 10 — Como ler um log como um técnico
-11. Parte 11 — Dicionário dos termos técnicos
-12. Parte 12 — Exercícios para fixar o aprendizado
+1. Parte 1: O que é um port, afinal
+2. Parte 2: As três camadas de um port
+3. Parte 3: O mapa de pastas (uma a uma)
+4. Parte 4: A montagem, passo a passo
+5. Parte 5: O que é a runtime `pmjs` e por que ela existe
+6. Parte 6: Plugins: o que são, por que quebram e como são domados
+7. Parte 7: Tela, tiles e CG: a aula do modo nativo
+8. Parte 8: Controles e saves
+9. Parte 9: Para que tipo de projeto serve
+10. Parte 10: Como ler um log como um técnico
+11. Parte 11: Dicionário dos termos técnicos
+12. Parte 12: Exercícios para fixar o aprendizado
 
 ---
 
 <a id="aula-1"></a>
-## Parte 1 — O que é um port, afinal
+## Parte 1: O que é um port, afinal
 
 **Port** é a ação de adaptar um programa escrito para um ambiente a outro ambiente. Aqui, o programa é um projeto
 RPG Maker MV ou MZ exportado para navegador, e o ambiente de destino é um console Linux de 1 GB de RAM com tela
@@ -44,17 +44,16 @@ Três palavras que costumam ser confundidas:
 Um port não converte o jogo. Os arquivos continuam sendo os mesmos. O que muda é o **ambiente ao redor deles**:
 quem executa as JavaScripts, quais bibliotecas existem, como a tela é desenhada e como os botões viram comandos.
 
-> **Analogia:** o projeto é o ator; o `pmjs` é o palco; os plugins são a iluminação; o launcher é o diretor que diz
-> onde o palco fica e como a câmera enquadra. O ator não muda — o cenário é preparado para ele.
+> O projeto é o ator; o runtime é o palco; o launcher só prepara o cenário. O ator não muda.
 
 ---
 
 <a id="aula-2"></a>
-## Parte 2 — As três camadas de um port
+## Parte 2: As três camadas de um port
 
 Sempre pergunte: **em qual camada está o problema?**
 
-### Camada 1 — Os dados do projeto
+### Camada 1: Os dados do projeto
 
 É o que você colocou na pasta 1: `www/` com `index.html`, `js/`, `data/`, `img/`, `audio/` e `plugins.js`. O script
 **não inventa nada aqui**. Ele lê, copia, normaliza e audita.
@@ -64,7 +63,7 @@ Sempre pergunte: **em qual camada está o problema?**
 - Se um `.js` veio truncado de dentro do APK, o script desativa aquele plugin no manifesto, mas **não apaga o arquivo**.
 - Se há `.rpgmvp`/`.rpgmvo` criptografados, o script **apenas avisa** — não descriptografa.
 
-### Camada 2 — O executador (runtime)
+### Camada 2: O executador (runtime)
 
 Aqui é a **runtime `pmjs`**: um executador de JavaScript feito para rodar exportações web de RPG Maker sem um
 navegador inteiro. Ela lê o `index.html`, carrega os motores (`rpg_core.js` no MV, `rmmz_core.js` no MZ) e desenha
@@ -73,19 +72,19 @@ a cena.
 Ela vem como uma imagem `squashfs` que você coloca no aparelho — o repositório **não a inclui**, assim como não
 inclui jogos.
 
-### Camada 3 — O sistema de destino
+### Camada 3: O sistema de destino
 
 Knulli/ArkOS em ARM64, tela 640×480, cartão exFAT/FAT32. O PortLans prepara essa camada: normaliza pastas, cria
 o mapeamento de controles, escreve o launcher, injeta plugins de compatibilidade e guarda a lista do que aprendeu
 com logs.
 
-> **Regra de ouro:** erro ao carregar imagem ou áudio = camada 1. Erro de plugin ou de `render-method` = camada 2.
+> **Para diagnosticar:** erro ao carregar imagem ou áudio = camada 1. Erro de plugin ou de `render-method` = camada 2.
 > Controle que não responde ou tela que não enquadra = camada 3.
 
 ---
 
 <a id="aula-3"></a>
-## Parte 3 — O mapa de pastas (uma a uma)
+## Parte 3: O mapa de pastas (uma a uma)
 
 Tudo acontece em `/storage/emulated/0/PortLans/`.
 
@@ -114,11 +113,11 @@ Tudo acontece em `/storage/emulated/0/PortLans/`.
 ---
 
 <a id="aula-4"></a>
-## Parte 4 — A montagem, passo a passo
+## Parte 4: A montagem, passo a passo
 
 Cada etapa aparece no log como `[n/8]`.
 
-### [1/8] Origem — abrir a embalagem e reconhecer a engine
+### [1/8] Origem: abrir a embalagem e reconhecer a engine
 
 Se a entrada é um **APK**, o script extrai só `assets/www/`. Se é uma **pasta**, localiza a raiz (`www/` ou a pasta
 com `js/` e `data/`). Em seguida decide:
@@ -130,21 +129,21 @@ com `js/` e `data/`). Em seguida decide:
 > **Por que reconhecer a engine primeiro:** MV e MZ têm motores diferentes, nomes de arquivos diferentes e regras
 > de resolução diferentes. Aplicar o remendo de um no outro quebra o jogo.
 
-### [2/8] Normalização — limpar sem mexer no conteúdo
+### [2/8] Normalização: limpar sem mexer no conteúdo
 
 Padroniza pastas, remove sobras e **audita criptografia**. Arquivos protegidos são identificados e citados no log,
 nunca abertos à força.
 
-### [3/8] Imagens — conferir a assinatura real
+### [3/8] Imagens: conferir a assinatura real
 
 O pmjs é exigente: um `.png` que na verdade é WebP ou JPEG renomeado falha ao carregar. O script lê a **assinatura**
 (primeiros bytes do arquivo) e converte `.webp → .png`. Com `--pngquant`, PNGs pesados são otimizados sem mudar
 nomes nem dimensões.
 
-> **Palavra nova — assinatura:** os primeiros bytes de um arquivo que dizem "eu sou PNG", "eu sou JPEG" etc.
+> **assinatura**: os primeiros bytes de um arquivo que dizem "eu sou PNG", "eu sou JPEG" etc.
 > O nome do arquivo é só etiqueta; a assinatura é a identidade de verdade.
 
-### [4/8] Configuração e plugins — o coração do port
+### [4/8] Configuração e plugins: o coração do port
 
 Aqui o script ajusta `package.json`, `pmjs.config.json` e `System.json`, audita o `plugins.js`, desativa plugins
 incompatíveis, classifica o perfil do projeto e injeta os plugins `NM_Port*`.
@@ -156,7 +155,7 @@ Em MZ, entra o **modo nativo 640×480** (detalhes na Parte 7). Os plugins do Por
 - evitar que um plugin recrie o mesmo objeto de animação milhares de vezes;
 - vigiar o uso de CPU e reiniciar o loop se ele parar.
 
-### [5/8] Extras — diagnóstico e abertura
+### [5/8] Extras: diagnóstico e abertura
 
 `--diag` acrescenta um medidor de FPS/memória. `--intro` liga uma abertura própria com mídia sua em
 `_sistema/midia`. Nada disso é obrigatório.
@@ -164,7 +163,7 @@ Em MZ, entra o **modo nativo 640×480** (detalhes na Parte 7). Os plugins do Por
 ### [6/8] Controles e lançador
 
 É gerado o `game.gptk` (tradução dos botões) e o `.sh` que inicia a runtime. O `.sh` é um script de texto, não um
-programa compilado — por isso você pode abri-lo e ler.
+programa compilado: por isso você pode abri-lo e ler.
 
 ### [7/8] Auditoria final
 
@@ -179,7 +178,7 @@ o que já existe e sem apagar saves.
 ---
 
 <a id="aula-5"></a>
-## Parte 5 — O que é a runtime `pmjs` e por que ela existe
+## Parte 5: O que é a runtime `pmjs` e por que ela existe
 
 Um export web de RPG Maker foi feito para rodar dentro de um navegador: ele pede `index.html`, carrega dezenas de
 `.js`, lê JSONs e desenha com WebGL ou Canvas. Um navegador completo consome memória e CPU demais para 1 GB.
@@ -188,7 +187,7 @@ A runtime `pmjs` é um executador menor, feito para esse caso específico. Ela:
 
 - entende a estrutura de pastas de um export MV/MZ;
 - lê o `plugins.js` (o **manifesto** dos plugins) e carrega só o que está com `status:true`;
-- fornece o que o jogo espera do navegador — canvas, eventos de toque, áudio;
+- fornece o que o jogo espera do navegador: canvas, eventos de toque, áudio;
 - aceita ajustes via `pmjs.config.json`, como resolução e caminhos.
 
 > **Por que isso importa para você:** quando um plugin falha dentro do pmjs, o erro não aparece como no Chrome. Ele
@@ -200,7 +199,7 @@ filosofia do NW.js no repositório irmão: quem fornece, decide.
 ---
 
 <a id="aula-6"></a>
-## Parte 6 — Plugins: o que são, por que quebram e como são domados
+## Parte 6: Plugins: o que são, por que quebram e como são domados
 
 **Plugin** é um arquivo `.js` que acrescenta ou substitui comportamento do motor do RPG Maker. O `plugins.js` é a
 lista que diz quais estão ativos.
@@ -227,13 +226,13 @@ falha em dois projetos diferentes — uma falha isolada pode ser culpa do projet
 Quando uma correção por log descobre um plugin culpado, a correção pronta vai para a pasta 6 com o plugin em
 `status:false` e o arquivo mantido. Você pode reativar depois, mas agora sabe o que acontece.
 
-> **Palavra nova — `status:false`:** o plugin continua no disco, mas o manifesto diz para não carregá-lo. É o equivalente
+> **`status:false`**: o plugin continua no disco, mas o manifesto diz para não carregá-lo. É o equivalente
 > a desligar um aparelho sem jogá-lo fora.
 
 ---
 
 <a id="aula-7"></a>
-## Parte 7 — Tela, tiles e CG: a aula do modo nativo
+## Parte 7: Tela, tiles e CG: a aula do modo nativo
 
 Esta é a parte mais técnica — e a mais bonita quando você entende.
 
@@ -279,7 +278,7 @@ e `--cg-shift=-40`.
 ---
 
 <a id="aula-8"></a>
-## Parte 8 — Controles e saves
+## Parte 8: Controles e saves
 
 O console não tem mouse, e um RPG Maker espera toque. O `gptokeyb` lê o `game.gptk`:
 
@@ -297,7 +296,7 @@ pasta 6, copie a pasta do port para um lugar seguro. Regra simples: **backup pri
 ---
 
 <a id="aula-9"></a>
-## Parte 9 — Para que tipo de projeto serve
+## Parte 9: Para que tipo de projeto serve
 
 | Tipo de projeto | Serve? | O que acontece |
 |---|---|---|
@@ -315,7 +314,7 @@ pasta 6, copie a pasta do port para um lugar seguro. Regra simples: **backup pri
 ---
 
 <a id="aula-10"></a>
-## Parte 10 — Como ler um log como um técnico
+## Parte 10: Como ler um log como um técnico
 
 | Padrão no log | Significado provável | O que fazer |
 |---|---|---|
@@ -333,7 +332,7 @@ pasta 6, copie a pasta do port para um lugar seguro. Regra simples: **backup pri
 ---
 
 <a id="aula-11"></a>
-## Parte 11 — Dicionário dos termos técnicos
+## Parte 11: Dicionário dos termos técnicos
 
 | Termo | Significado em linguagem simples | Onde aparece |
 |---|---|---|
@@ -384,7 +383,7 @@ pasta 6, copie a pasta do port para um lugar seguro. Regra simples: **backup pri
 ---
 
 <a id="aula-12"></a>
-## Parte 12 — Exercícios para fixar o aprendizado
+## Parte 12: Exercícios para fixar o aprendizado
 
 1. **Descubra a engine.** Abra a `js/` de um projeto seu e diga se é MV ou MZ, e qual arquivo provou isso.
 2. **Leia o `plugins.js`.** Conte quantos plugins estão ativos e quantos `status:false`. Procure o nome de um que
@@ -397,8 +396,7 @@ pasta 6, copie a pasta do port para um lugar seguro. Regra simples: **backup pri
 6. **Teste o limite.** Rode com `--diag` e compare os números com a tabela de compatibilidade. Aprenda a diferença
    entre "meu projeto é pesado" e "o hardware limita".
 
-> **Meta desta aula:** quando algo der errado, você deve conseguir dizer *em qual camada* está o problema, *qual
-> arquivo* o representa e *qual linha do log* provou isso. Isso é conhecimento de verdade — não decorar comando.
+> Quando algo der errado, você sabe em qual camada olhar e qual arquivo abrir.
 
 ---
 
@@ -410,13 +408,10 @@ pasta 6, copie a pasta do port para um lugar seguro. Regra simples: **backup pri
 - [Compatibilidade](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/COMPATIBILIDADE.md) — o teto medido e por que ele existe.
 
 <div class="aviso-final">
-<p class="aviso-titulo">Aviso final — esta aula é viva</p>
-<p>A base desta aula veio de uma <strong>vivência real</strong>: o que funcionou, na prática, para eu conseguir jogar
-<strong>meus próprios projetos</strong> no portátil. Cada explicação aqui nasceu de um teste no aparelho, de um log
-lido e de um problema resolvido — não de um manual copiado.</p>
-<p>Conforme eu vou aprendendo, esta parte da wiki <strong>vai sendo atualizada</strong>. Se eu achar uma rota de
-otimização que melhore o desempenho, o motivo da mudança entra aqui: o que mudou, por que mudou e o que ficou igual.
-Se surgir outro jeito de rodar que funcione melhor, ele entra com a mesma transparência.</p>
-<p>Por isso, volte de tempos em tempos. Esta aula não é ponto final — é o registro aberto do que deu certo e do que
-aprendemos pelo caminho.</p>
+<p class="aviso-titulo">Aviso final: esta aula muda</p>
+<p>Escrevi isto a partir do que eu testei no aparelho para jogar meus próprios projetos no portátil. Cada explicação
+veio de um teste, de um log lido ou de um problema que apareceu de verdade.</p>
+<p>Quando eu achar um jeito melhor de rodar, volto e explico o que mudou e por quê. Se alguma rota de otimização
+melhorar o desempenho, entra aqui também.</p>
+<p>Volte de tempos em tempos.</p>
 </div>
