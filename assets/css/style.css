@@ -342,6 +342,123 @@ pre code { background: none; border: 0; padding: 0; color: inherit; font-size: i
 .readme td { color: var(--muted); }
 .readme img { max-width: 100%; height: auto; }
 
+/* ---------- Texto da aula ---------- */
+.doc-body h1 {
+  margin: 36px 0 8px;
+  font-size: clamp(28px, 4vw, 38px);
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  font-weight: 600;
+}
+.doc-body h2 {
+  margin: 52px 0 18px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  font-size: 23px;
+  line-height: 1.3;
+  letter-spacing: -.025em;
+  font-weight: 600;
+}
+.doc-body h3 { margin: 34px 0 10px; font-size: 17px; letter-spacing: -.02em; }
+.doc-body h4 { margin: 26px 0 8px; font-size: 14px; font-family: var(--mono); letter-spacing: .04em; color: var(--muted); }
+.doc-body hr { border: 0; border-top: 1px solid var(--line); margin: 44px 0; }
+.doc-body p, .doc-body li { color: var(--muted); }
+.doc-body strong { color: var(--fg); font-weight: 600; }
+.doc-body a { color: var(--fg); border-bottom: 1px solid var(--line); }
+.doc-body a:hover { border-color: var(--fg); }
+.doc-body ul, .doc-body ol { padding-left: 22px; margin: 16px 0; }
+.doc-body li + li { margin-top: 6px; }
+.doc-body blockquote {
+  margin: 24px 0;
+  padding: 14px 20px;
+  background: var(--panel);
+  border-left: 2px solid var(--fg);
+  color: var(--muted);
+}
+.doc-body blockquote p { margin: 0; }
+.doc-body table { width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 14px; display: block; overflow-x: auto; }
+.doc-body th, .doc-body td { border: 1px solid var(--line); padding: 12px 14px; text-align: left; vertical-align: top; }
+.doc-body th { background: var(--panel); color: var(--fg); font: 600 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.doc-body td { color: var(--muted); }
+.doc-body img { max-width: 100%; height: auto; }
+
+/* ---------- Aula ---------- */
+.aula-hero { padding-bottom: 72px; }
+.toc-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.toc-item {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.5;
+  transition: border-color .18s ease, transform .18s ease;
+}
+.toc-item:hover { border-color: var(--fg); transform: translateY(-2px); }
+.toc-no { flex: 0 0 auto; font: 600 11px/1 var(--mono); letter-spacing: .1em; color: var(--dim); }
+
+.timeline { position: relative; }
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 19px;
+  top: 14px;
+  bottom: 14px;
+  width: 1px;
+  background: var(--line);
+}
+.tl-step { position: relative; display: flex; gap: 22px; padding-bottom: 26px; }
+.tl-step:last-child { padding-bottom: 0; }
+.tl-no {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  border: 1px solid var(--fg);
+  font: 600 13px/1 var(--mono);
+}
+.tl-step h3 { margin: 6px 0 4px; font-size: 16px; }
+.tl-step p { margin: 0; font-size: 14px; }
+
+.dict-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.dict-item { position: relative; background: var(--panel); border: 1px solid var(--line); padding: 24px; }
+.dict-item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--fg); }
+.dict-term { display: block; font: 600 15px/1.2 var(--mono); letter-spacing: -.02em; color: var(--fg); }
+.dict-tag {
+  display: inline-block;
+  margin-top: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  font: 500 10px/1 var(--mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.dict-def { margin: 14px 0 0; font-size: 14px; line-height: 1.7; }
+
+/* ---------- Aviso final da aula ---------- */
+.aviso-final {
+  margin: 56px 0 8px;
+  padding: 30px 34px;
+  background: var(--panel);
+  border: 1px solid var(--fg);
+}
+.aviso-titulo {
+  margin: 0 0 16px;
+  font: 600 12px/1 var(--mono);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.aviso-final p:last-child { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.8; }
+.aviso-final strong { color: var(--fg); font-weight: 600; }
+
 /* ---------- Responsivo ---------- */
 @media (max-width: 760px) {
   .wrap { width: min(100% - 32px, var(--wrap)); }
@@ -350,7 +467,7 @@ pre code { background: none; border: 0; padding: 0; color: inherit; font-size: i
   .nav a { font-size: 11px; }
   .hero { padding: 64px 0 60px; }
   .section { padding: 56px 0; }
-  .grid, .grid.three, .links { grid-template-columns: 1fr; }
+  .grid, .grid.three, .links, .toc-grid, .dict-grid { grid-template-columns: 1fr; }
   pre { padding: 18px; font-size: 12px; }
 }
 

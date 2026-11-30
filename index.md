@@ -23,6 +23,7 @@ readme: true
 <section class="section" id="mais">
   <div class="section-head"><span class="idx">→</span><h2>Mais no GitHub</h2></div>
   <div class="links">
+    <a class="link-item" href="{{ site.baseurl }}/aula/"><span>Aula completa — como um port é feito</span><span class="arrow">↗</span></a>
     <a class="link-item" href="{{ site.github.repository_url }}/issues"><span>Relatar um problema</span><span class="arrow">↗</span></a>
     <a class="link-item" href="{{ site.github.repository_url }}/issues/new?template=relato_compatibilidade.md"><span>Enviar relato de compatibilidade</span><span class="arrow">↗</span></a>
     <a class="link-item" href="{{ site.github.repository_url }}/releases/latest"><span>Release mais recente</span><span class="arrow">↗</span></a>

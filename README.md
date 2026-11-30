@@ -62,6 +62,7 @@ Pasta do port + launcher .sh
 
 Foi feito por um hobista, **de leigo para leigo**. Além de automatizar toda a montagem do port no Termux, este repositório funciona como uma **wiki passo a passo** para você entender como cada ajuste funciona por baixo dos panos (normalização Linux, conversão de imagens/áudio, plugins de proteção e leitura de `log.txt`).
 
+- **[Aula completa — pastas, plugins, tilemap e dicionário técnico](https://yuki-bits.github.io/PortLans-RPGMAKER-MV-MZ/aula/)** (também em [Markdown](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/docs/AULA.md))
 - **[Tutorial completo (passo a passo para iniciantes)](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/docs/TUTORIAL.md)**
 - **[Como funciona a correção automática por log](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/docs/CORRECAO-AUTOMATICA.md)**
 
