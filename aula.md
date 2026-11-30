@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Aula — Como um port é feito
+permalink: /aula/
 description: Aula completa e sem nome de jogo: pastas, etapas, plugins, tilemap, dicionário técnico e a runtime pmjs explicados do zero.
 ---
 
