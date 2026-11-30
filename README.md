@@ -1,6 +1,6 @@
-# PortLans RPG Maker MV/MZ — versão 0.3-beta
+# PortLans RPG Maker MV/MZ — versão 0.4-beta
 
-> **Status:** Versão `0.3-beta` (em desenvolvimento ativo e testes reais em 1 GB de RAM)
+> **Status:** Versão `0.4-beta` (em desenvolvimento ativo e testes reais em 1 GB de RAM)
 
 Ferramenta e **wiki aberta** que, a partir de **uma cópia sua** de um jogo **RPG Maker MV ou MZ** (APK ou pasta), gera um **port nativo ARM64 de uso pessoal** para consoles **Anbernic RG35XX 2024 (H700) / R36S** rodando **Knulli / ArkOS + runtime `pmjs`**. Tudo é feito direto do **celular ou tablet Android**, usando o **Termux** (sem precisar de PC).
 
