@@ -32,10 +32,14 @@
 #    --diag-plugins     so lista os plugins incompativeis detectados
 #    --keep-apk-plugins nao desativa plugins de wrapper de APK
 #    --no-guard         nao instala o NM_PortGuardian (corretor em tempo real)
-#    --mz-native        MZ/pmjs 640x480 nativo: piso sem piscar, tile menor e CG central (receita 7l)
-#    --tile=30          com --mz-native: tamanho do tile na arte (padrao 30; original 48)
-#    --cg-shift=-40     com --mz-native: deslocamento horizontal da CG em pixels (padrao -40)
+#    --sem-mz-native    desliga o modo MZ nativo (padrao: LIGADO para jogos MZ)
+#    --tile=30          no modo MZ nativo: tamanho do tile na arte (padrao 30; original 48)
+#    --cg-shift=-40     no modo MZ nativo: deslocamento horizontal da CG em pixels (padrao -40)
 #    -h, --help         mostra esta ajuda
+#
+#  Modo MZ nativo (padrao): em RPG Maker MZ o PortLans usa 640x480 de verdade,
+#  sem esticar a imagem do jogo. Isso evita o piso piscante, deixa o tile menor
+#  e enquadra as CG. Em MV ele nao se aplica e o modo de tela normal continua.
 #
 #  Variaveis opcionais: PORTLANS_DIR (pasta base), PORTLANS_PERFIL=LEVE|MEDIO|PESADO,
 #  PORTLANS_JOBS (threads), PORTLANS_FORCAR=1 (ignora a checagem de MV/MZ em APK).
@@ -68,7 +72,7 @@ OPT_PNGQUANT=0
 OPT_DIAG_PLUGINS=0
 OPT_KEEP_APK_PLUGINS=0
 OPT_NO_GUARD=0
-OPT_MZ_NATIVE=0
+OPT_MZ_NATIVE=1
 OPT_TILE="30"
 OPT_CG_SHIFT="-40"
 OPT_APLICAR_LOG=0
@@ -82,7 +86,8 @@ ENTRADA2=""
 uso() {
   echo "PortLans RPGMAKER MV/MZ v$PORTLANS_VERSAO"
   echo "Facil : portlans.sh                (porta tudo da pasta 1)   |   portlans.sh --corrigir   (le os logs da pasta 5)"
-  echo "Uso   : portlans.sh <apk_ou_pasta_do_jogo> [--diag] [--intro] [--no-webp] [--no-res] [--sem-esticar] [--mz-font] [--pngquant] [--diag-plugins] [--keep-apk-plugins] [--no-guard] [--mz-native] [--tile=30] [--cg-shift=-40]"
+  echo "Uso   : portlans.sh <apk_ou_pasta_do_jogo> [--diag] [--intro] [--no-webp] [--no-res] [--sem-esticar] [--mz-font] [--pngquant] [--diag-plugins] [--keep-apk-plugins] [--no-guard] [--sem-mz-native] [--tile=30] [--cg-shift=-40]"
+  echo "Dica  : jogos MZ ja saem no modo nativo 640x480 (piso sem piscar). Use --sem-mz-native para voltar ao esticamento."
   echo "Corrigir um port a partir do log: portlans.sh --aplicar-log <log.txt> [pasta_do_port]"
   echo "Comandos no Termux: portlans.sh --instalar-comandos  (cria: portar, correcao, portlans)"
   echo "Conferir o celular  : portlans.sh --verificar        (diz o que falta instalar)"
@@ -103,6 +108,7 @@ for arg in "$@"; do
     --keep-apk-plugins) OPT_KEEP_APK_PLUGINS=1 ;;
     --no-guard) OPT_NO_GUARD=1 ;;
     --mz-native) OPT_MZ_NATIVE=1 ;;
+    --sem-mz-native) OPT_MZ_NATIVE=0 ;;
     --tile=*) OPT_TILE="${arg#*=}" ;;
     --cg-shift=*) OPT_CG_SHIFT="${arg#*=}" ;;
     --aplicar-log) OPT_APLICAR_LOG=1 ;;
@@ -242,6 +248,7 @@ opts_repassar() {
   [ "$OPT_KEEP_APK_PLUGINS" -eq 1 ] && printf '%s\n' --keep-apk-plugins
   [ "$OPT_NO_GUARD" -eq 1 ] && printf '%s\n' --no-guard
   [ "$OPT_MZ_NATIVE" -eq 1 ] && printf '%s\n' --mz-native
+  [ "$OPT_MZ_NATIVE" -eq 0 ] && printf '%s\n' --sem-mz-native
   [ -n "$OPT_TILE" ] && printf '%s\n' "--tile=$OPT_TILE"
   [ -n "$OPT_CG_SHIFT" ] && printf '%s\n' "--cg-shift=$OPT_CG_SHIFT"
   return 0
@@ -5670,49 +5677,93 @@ def cmd_html(www):
 
 # -------------------------------------------------- validacao de sintaxe JS
 def _js_desbalanceado(code):
-    """Checagem conservadora de delimitadores, sem exigir node no Termux."""
+    """Checagem conservadora sem exigir node.
+
+    Entende strings, comentarios, templates E expressoes regulares. Sem isso,
+    um plugin com /\\{/ seria confundido com um bloco aberto e desativado a toa.
+    """
     pares = {")": "(", "]": "[", "}": "{"}
+    keywords_com_regex = {
+        "return", "throw", "case", "delete", "void", "typeof", "instanceof",
+        "in", "of", "new", "yield", "await", "do", "else",
+    }
     pilha = []
     estado = "codigo"
     aspas = ""
+    classe_regex = False
+    pode_regex = True
     i, n = 0, len(code)
     while i < n:
         c = code[i]
         nx = code[i + 1] if i + 1 < n else ""
         if estado == "codigo":
+            if c.isspace():
+                i += 1; continue
             if c == "/" and nx == "/":
                 estado = "linha"; i += 2; continue
             if c == "/" and nx == "*":
                 estado = "bloco"; i += 2; continue
+            if c == "/" and pode_regex:
+                estado = "regex"; classe_regex = False; i += 1; continue
+            if c == "/":
+                pode_regex = True; i += 1; continue
             if c in ("\"", "'"):
-                estado = "str"; aspas = c; i += 1; continue
+                estado = "str"; aspas = c; pode_regex = False; i += 1; continue
             if c == "`":
-                estado = "template"; i += 1; continue
+                estado = "template"; pode_regex = False; i += 1; continue
             if c in "([{":
-                pilha.append(c)
-            elif c in ")]}":
+                pilha.append(c); pode_regex = True; i += 1; continue
+            if c in ")]}":
                 if not pilha or pilha[-1] != pares[c]:
                     return True
-                pilha.pop()
+                pilha.pop(); pode_regex = False; i += 1; continue
+            if c.isalpha() or c in "_$":
+                j = i
+                while j < n and (code[j].isalnum() or code[j] in "_$"):
+                    j += 1
+                pode_regex = code[i:j] in keywords_com_regex
+                i = j; continue
+            if c.isdigit():
+                while i < n and (code[i].isdigit() or code[i] == "."):
+                    i += 1
+                pode_regex = False; continue
+            if c in "+-*%&|^!~?:,;=<>":
+                pode_regex = True; i += 1; continue
+            pode_regex = True; i += 1; continue
         elif estado == "str":
             if c == "\\":
                 i += 2; continue
             if c == aspas:
-                estado = "codigo"
+                estado = "codigo"; pode_regex = False
+            i += 1; continue
         elif estado == "linha":
             if c == "\n":
                 estado = "codigo"
+            i += 1; continue
         elif estado == "bloco":
             if c == "*" and nx == "/":
                 estado = "codigo"; i += 2; continue
+            i += 1; continue
         elif estado == "template":
             if c == "\\":
                 i += 2; continue
             if c == "`":
-                estado = "codigo"
+                estado = "codigo"; pode_regex = False
             elif c == "$" and nx == "{":
-                pilha.append("{"); i += 2; continue
-        i += 1
+                pilha.append("{"); pode_regex = True; i += 2; continue
+            i += 1; continue
+        elif estado == "regex":
+            if c == "\\":
+                i += 2; continue
+            if c == "[":
+                classe_regex = True
+            elif c == "]":
+                classe_regex = False
+            elif c == "/" and not classe_regex:
+                estado = "codigo"; pode_regex = False
+            elif c == "\n":
+                estado = "codigo"; pode_regex = True
+            i += 1; continue
     return bool(pilha)
 
 
@@ -6328,7 +6379,10 @@ etapa5_config() {
   local sys_file=""
   [ -f "$GAME_WWW/data/System.json" ] && sys_file="$GAME_WWW/data/System.json"
   local NATIVO=0
-  [ "$OPT_MZ_NATIVE" -eq 1 ] && NATIVO=1
+  if [ "$OPT_MZ_NATIVE" -eq 1 ] && [ -f "$GAME_WWW/js/rmmz_core.js" ]; then NATIVO=1; fi
+  if [ "$OPT_MZ_NATIVE" -eq 1 ] && [ "$NATIVO" -eq 0 ]; then
+    echo "      [MZ NATIVO] jogo nao e MZ (sem rmmz_core.js); mantendo o modo de tela normal."
+  fi
   py pmjs_config "$DEST_DIR/pmjs.config.json" "$RES_ORIGINAL" "$sys_file" "$NATIVO"
   echo "      [ATLAS] checando paginas de Spine maiores que 8192px..."
   py atlas_spine "$GAME_WWW" "8192" | sed 's/^/      /'
@@ -6364,8 +6418,8 @@ etapa5_config() {
   fi
   py safeboost "$GAME_WWW"
   py aplicar_otimizacoes "$GAME_WWW"
-  if [ "$OPT_MZ_NATIVE" -eq 1 ]; then
-    echo "      [MZ NATIVO] aplicando receita 7l (tile=$OPT_TILE, CG shift=$OPT_CG_SHIFT)..."
+  if [ "$NATIVO" -eq 1 ]; then
+    echo "      [MZ NATIVO] aplicando o modo 640x480 de verdade (piso sem piscar e CG enquadrada)..."
     py mz_nativo "$GAME_WWW" "$OPT_TILE" "$OPT_CG_SHIFT" | sed 's/^/      /'
   elif [ "$OPT_SEM_ESTICAR" -eq 0 ]; then
     py estica "$GAME_WWW"

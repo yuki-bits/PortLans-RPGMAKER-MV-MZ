@@ -58,7 +58,7 @@ Pasta do port + launcher .sh
 
 ## Para quem é este projeto
 
-## Para quem é este projeto (Projeto Wiki)
+## A wiki deste projeto
 
 Foi feito por um hobista, **de leigo para leigo**. Além de automatizar toda a montagem do port no Termux, este repositório funciona como uma **wiki passo a passo** para você entender como cada ajuste funciona por baixo dos panos (normalização Linux, conversão de imagens/áudio, plugins de proteção e leitura de `log.txt`).
 
@@ -73,6 +73,7 @@ Foi feito por um hobista, **de leigo para leigo**. Além de automatizar toda a m
 - **Normaliza e limpa o pacote:** ajusta nomes de pastas/arquivos para minúsculo (padrão Linux), limpa sobras de Windows/Android (`*.exe`, `*.dll`, `cordova.js` antigo) e limpa comentários com `url()` no `gamefont.css` que travam o menu no `pmjs`.
 - **Converte mídia para o portátil:** converte texturas `.webp` para `.png`, corrige PNGs falsos (cabeçalho errado) e converte áudios `.m4a` do Android para `.ogg` via `ffmpeg`.
 - **Configura motor e controles:** gera `package.json`, `pmjs.config.json` (com `memoryReducer` e compressão ASTC/LZ4), ajusta `System.json` e mapeia os botões automaticamente (`game.gptk` + `LEIA_COMANDOS.txt`).
+- **Usa o modo nativo nos jogos MZ (padrão):** em vez de esticar a imagem, o jogo é ajustado para **640×480 de verdade**, que é o tamanho da tela do aparelho. Isso evita o piso piscante, deixa o mapa com mais espaço visível e enquadra as CG. Em jogos MV esse modo não se aplica.
 - **Desativa plugins incompatíveis e injeta proteção:** remove wrappers de APK mobile que quebram no Linux e injeta os plugins `NM_Port*` adequados ao peso do jogo (`LEVE`, `MEDIO` ou `PESADO`).
 - **Aprende com os logs (`correcao`):** você coloca o `log.txt` de um jogo que travou na pasta 5, roda `correcao`, recebe o pacote corrigido na pasta 6 (`COMO_APLICAR.txt`) e o PortLans memoriza plugins problemáticos para os próximos ports.
 
@@ -81,7 +82,7 @@ Foi feito por um hobista, **de leigo para leigo**. Além de automatizar toda a m
 | Plugin | Função |
 |---|---|
 | `NM_PortGuardian` | Corretor em tempo real: evita tela preta por erro de plugin, imagem ou áudio, isola métodos quebrados e registra a saúde no log. |
-| `NM_PortStretch` | Estica a imagem até preencher a tela do aparelho, mantendo a resolução original e o toque alinhado. Ligado por padrão. |
+| `NM_PortStretch` | Ajusta a imagem à tela. Em **MZ** trava 640×480 nativo (piso firme e CG enquadrada); em **MV** estica a resolução original mantendo o toque alinhado. |
 | `NM_PortCompat` | Polyfills pontuais de DOM, fonte e recorte de sprite para o `pmjs`, sem alterar os plugins originais do jogo. |
 | `NM_PortOptimizer` | Pula atualizações visuais de sprites fora da câmera e informa no log se há margem de desempenho. |
 | `NM_PortSafeBoost` | Ajusta o coletor de lixo WebGL/V8 na troca de mapa para segurar o consumo em 1 GB de RAM. |
@@ -90,9 +91,15 @@ Foi feito por um hobista, **de leigo para leigo**. Além de automatizar toda a m
 
 ### Tamanho da tela
 
-- **Padrão (esticado):** mantém a resolução original do jogo e estica a imagem até preencher a tela do aparelho sem barras pretas.
-- **`--sem-esticar`:** força `800×600` no `System.json` e no `package.json` sem esticar.
+Pense na tela do aparelho como uma grade de 640×480 pontinhos. O ideal é que cada ponto do jogo caia **exatamente** em um ponto dessa grade. Se o jogo pede outra resolução e a imagem é esticada, um ponto do mapa pode cair “entre” dois pontos da tela — é daí que vêm as linhas escuras que piscam quando você anda.
+
+- **Padrão em jogos MZ (recomendado):** o PortLans ajusta o jogo para **640×480 de verdade**. O piso fica firme, você vê mais mapa e as imagens grandes (CG) ficam enquadradas. É o modo `--mz-native`, que já vem ligado.
+- **`--sem-mz-native`:** desliga esse modo e volta ao esticamento antigo. Use só se um jogo MZ específico ficar melhor assim.
+- **Padrão em jogos MV:** mantém a resolução original e estica a imagem até preencher a tela, sem barras pretas.
+- **`--sem-esticar`:** força `800×600` no `System.json` e no `package.json`, sem esticar.
 - **`--no-res`:** mantém a resolução original do jogo sem alterar o `System.json`.
+
+Ajustes finos só para MZ: `--tile=30` controla o tamanho do “quadradinho” do cenário e `--cg-shift=-40` desloca a CG para a esquerda. Na dúvida, deixe os valores padrão.
 
 ---
 
@@ -141,7 +148,7 @@ PORTLANS_REF=<tag-publicada> bash instalar.sh
 PORTLANS_REF=e85f16a7cdfb555b7a860f3bad2c8928a8fa521d bash instalar.sh
 ```
 
-A tag antiga `v0.3-beta` aponta para um commit anterior a esta atualização; não a use para instalar o atualizador protegido. A referência fixa a origem dos arquivos baixados, mas não substitui a confirmação quando os hashes diferem do registro local. `PORTLANS_FORCE_UPDATE=1` pula a confirmação, mas **não** permite trocar um instalador protegido por uma versão sem essa proteção contra downgrade.
+A tag `v0.4-beta` aponta para a versão atual do atualizador. As tags antigas (`v0.3-beta` e anteriores) apontam para versões sem alguns ajustes; não as use para instalar o atualizador protegido. A referência fixa a origem dos arquivos baixados, mas não substitui a confirmação quando os hashes diferem do registro local. `PORTLANS_FORCE_UPDATE=1` pula a confirmação, mas **não** permite trocar um instalador protegido por uma versão sem essa proteção contra downgrade.
 
 ## Comandos principais
 
@@ -151,7 +158,7 @@ A tag antiga `v0.3-beta` aponta para um commit anterior a esta atualização; n�
 | `correcao` | Lê os logs da pasta 5 e prepara as correções prontas na pasta 6. |
 | `portlans --verificar` | Confere se o Termux, Python, Pillow, FFmpeg e pastas estão prontos. |
 | `portlans --atualizar` | Baixa a versão mais recente do GitHub e atualiza (faz backup antes). |
-| `portlans --help` | Lista todas as opções avançadas (`--sem-esticar`, `--intro`, `--pngquant`, `--diag`). |
+| `portlans --help` | Lista as opções avançadas (`--sem-mz-native`, `--tile=`, `--cg-shift=`, `--sem-esticar`, `--intro`, `--pngquant`, `--diag`). |
 
 ---
 

@@ -59,6 +59,29 @@ Cada item aparece como `ok`, `opcional` ou `FALTA`. Se aparecer `FALTA` em `pyth
 6. Copie a pasta do port (`2 - Jogos portados`) e o arquivo `.sh` para a pasta `ports` do seu Knulli. Em geral é
    `/userdata/roms/ports` (confira na sua instalação).
 
+### Entendendo o modo nativo dos jogos MZ
+
+Quando o jogo é RPG Maker MZ, o PortLans já aplica sozinho o **modo nativo 640×480**. Pense nele como
+“encaixar o desenho no tamanho exato da tela do portátil”, sem esticar.
+
+Por que isso importa?
+
+- A tela do aparelho tem 640×480 pontinhos. Se o jogo pede outra resolução e a imagem é esticada, um ponto
+  do mapa cai “entre” dois pontos da tela. O resultado são linhas escuras que piscam quando o personagem anda.
+- No modo nativo, o PortLans ajusta o próprio jogo para 640×480 e usa pontos inteiros. O piso fica firme.
+- Para você ver mais mapa, os “quadradinhos” do cenário passam a ser menores. As imagens dos personagens são
+  redimensionadas **uma a uma**, para não misturar um quadro de animação com outro.
+- As imagens grandes de cena (CG) são centralizadas e enquadradas, em vez de ficarem presas no canto.
+
+Se um jogo MZ específico ficar melhor no jeito antigo, rode:
+
+```sh
+portar --sem-mz-native
+```
+
+Para ajustes finos, use `--tile=30` (tamanho do quadradinho) e `--cg-shift=-40` (deslocar a CG para a esquerda).
+Em jogos MV nada disso muda: eles continuam usando o modo de tela normal.
+
 **Não faça:** não coloque APKs de outros tipos de jogo (que não sejam RPG Maker MV/MZ). O PortLans recusa e avisa.
 
 ---

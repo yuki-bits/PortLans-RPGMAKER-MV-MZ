@@ -306,13 +306,20 @@ Legenda de status: **confirmado** (reproduzido), **em investigação** (suspeita
 ---
 
 ## 27. Prevenção automática destes bugs na v0.4-beta
-- **Novo preset `--mz-native`:** aplica de fábrica a receita `7l` aprovada (640×480 nativo, `tileSize=30` por célula, CG centralizada com `CG_FACTOR=0,9` e `CG_SHIFT_X=-40`, `NM_PortTileFix` desativado). Vale só para MZ + pmjs em tela 640×480; `--tile=` e `--cg-shift=` ajustam os valores.
+- **Modo `--mz-native` agora é o padrão em MZ:** aplica de fábrica a receita `7l` aprovada (640×480 nativo, `tileSize=30` por célula, CG centralizada com `CG_FACTOR=0,9` e `CG_SHIFT_X=-40`, `NM_PortTileFix` desativado). Vale só para MZ + pmjs em tela 640×480; `--tile=` e `--cg-shift=` ajustam os valores e `--sem-mz-native` desliga. Em MV nada muda.
 - **`index.html` essencial:** recriado quando falta, com as tags de script que existem na ordem MV/MZ; aviso de `src` ausente e de script injetado via DOM (o pmjs não executa).
 - **`Element.dataset`:** polyfill no `NM_PortCompat` — evita o erro por quadro do `Eli_MobileControls`.
 - **Blocklist antecipada:** `FixImageLoading`, `SimpleVoice` e `Eli_MobileControls` saem com `"status":false` (arquivos preservados), sem precisar rodar `correcao` depois.
 - **JS truncado:** checagem de sintaxe na geração do port (`node --check` ou fallback de delimitadores); plugin quebrado é desativado no manifesto, nunca apagado.
 - **Validação:** `bash -n`, `py_compile` da lib embeddada, teste funcional numa cópia de um visual novel MZ (tileSize 48→30, 40 imagens por célula, 640×480 consistente, `node --check` do plugin), teste de blocklist (inclui duplicatas), HTML recriado e JS truncado desativado.
 - **Atenção:** o enquadramento da CG usa o padrão `^(a|cg)/` do jogo de teste; em outro MZ pode ser preciso ajustar o padrão. Confirmação visual continua sendo do usuário.
+
+## 28. Ajustes finais da v0.4-beta (usabilidade e wiki)
+- **Padrão corrigido:** o modo nativo MZ era opcional; agora vem ligado. Quem roda só `portar` já recebe a correção. `--sem-mz-native` continua disponível para quem precisar voltar atrás.
+- **Documentação:** README, Tutorial e "Como funciona" explicam o modo nativo com analogias simples (grade de 640×480 pontinhos, quadradinhos do cenário, CG enquadrada), mantendo o tom de wiki de leigo para leigo.
+- **Falso positivo no JS:** o checador sem `node` tratava `/\{/` como bloco aberto e podia desativar um plugin válido. Agora ele reconhece expressões regulares, além de strings, comentários e templates.
+- **Instalador:** validação `bash -n` incluída nos arquivos remotos antes da troca; `SECURITY.md` atualizado.
+- **Tag:** `v0.4-beta` realinhada para o commit final que contém estas correções.
 
 ---
 

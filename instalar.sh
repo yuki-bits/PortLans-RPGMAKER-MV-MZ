@@ -29,6 +29,7 @@ validar_script() {
   head -n 1 "$f" | grep -Eq '^(#! */bin/(ba)?sh|#! */usr/bin/env (ba)?sh)' || {
     echo "shebang invalido: $papel"; return 1;
   }
+  bash -n "$f" 2>/dev/null || { echo "sintaxe bash invalida: $papel"; return 1; }
   case "$papel" in
     portlans.sh)
       grep -q '^PORTLANS_VERSAO=' "$f" || { echo "sem PORTLANS_VERSAO: $papel"; return 1; } ;;
