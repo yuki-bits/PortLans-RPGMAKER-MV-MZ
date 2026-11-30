@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>{{ page.title }} — Wiki v0.4-beta</title>
+  <meta name="description" content="{{ page.description | default: site.description }}">
+  <link rel="icon" href="{{ site.baseurl }}/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ site.baseurl }}/assets/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="{{ site.baseurl }}/" aria-label=" PortLans TyranoScript - início">
+        <span class="brand-mark">PL<span class="brand-dot">.</span></span>
+        <span class="brand-name">PortLans<span class="brand-sep">/</span><b>TyranoScript</b></span>
+      </a>
+      <nav class="nav" aria-label="Navegação principal">
+        <a href="#inicio">Início</a>
+        <a href="#wiki">Wiki</a>
+        <a href="#desempenho">Desempenho</a>
+        <a class="nav-gh" href="{{ site.github.repository_url }}">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap{% if page.readme %} readme{% endif %}">
+    {{ content }}
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark small">PL<span class="brand-dot">.</span></span>
+        <span>PortLans TyranoScript <span class="muted">/ v1.0</span></span>
+      </div>
+      <div class="footer-links">
+        <a href="{{ site.github.repository_url }}">Repositório</a>
+        <a href="{{ site.github.repository_url }}/releases/tag/v1.0">Release v1.0</a>
+        <a href="https://github.com/yuki-bits">yuki-bits</a>
+      </div>
+      <p class="footer-note">Uso pessoal, a partir de uma cópia própria. Sem jogos, sem nomes de títulos, sem distribuição.</p>
+    </div>
+  </footer>
+</body>
+</html>

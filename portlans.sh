@@ -2906,7 +2906,7 @@ JS_OPTIMIZER = r'''
       ' tiles heartbeat=' + CFG.heartbeat + ')') : 'desligado') +
     ' | ganchos: spriteset=' + okSS + ' mapa=' + okGM + ' cena=' + okSC + (CFG.skip ? (' sprite=' + okSP) : ''));
 
-  // CORRECAO PortLans (log visual novel MV 4): o MV cria 100 Sprite_Picture e
+  // CORRECAO PortLans (log projeto de teste MV 4): o MV cria 100 Sprite_Picture e
   // atualiza todos por frame, mesmo com ~90 vazios. Pula o update quando
   // nao ha picture e o sprite ja foi limpo (um update completo ainda roda
   // apos a remocao, para nao deixar Spine fantasma). Visual inalterado.
@@ -4016,7 +4016,7 @@ def otimizar_spine_update(www):
 
     # SU_ExpandedPictureSpine substitui updateSkeleton DEPOIS do PictureSpine.
     # Sem patched-lo tambem, o reaproveitamento nunca vale nesses jogos:
-    # Container/SpineMesh crescem sem limite (log visual novel MV 3).
+    # Container/SpineMesh crescem sem limite (log projeto de teste MV 3).
     antigo_su = """    Sprite_Spine.prototype.updateSkeleton = function (spine) {
         if (spine) {
             if (spine.skeleton != this._skeleton) {
@@ -4092,7 +4092,7 @@ def cmd_spine_tune(www):
 
 
 def otimizar_picture_vazia(www):
-    """Pula update de Sprite_Picture vazio (log visual novel MV 4).
+    """Pula update de Sprite_Picture vazio (log projeto de teste MV 4).
 
     O MV cria 100 Sprite_Picture e chama update em todos por frame, mesmo com
     ~90 sem picture. Cada update custa ~0.2ms; 33.000 chamadas em 15s comem
@@ -4113,7 +4113,7 @@ def otimizar_picture_vazia(www):
     if idx < 0:
         return []
     bloco = '''
-  // CORRECAO PortLans (log visual novel MV 4): o MV cria 100 Sprite_Picture e
+  // CORRECAO PortLans (log projeto de teste MV 4): o MV cria 100 Sprite_Picture e
   // atualiza todos por frame, mesmo com ~90 vazios. Pula o update quando
   // nao ha picture e o sprite ja foi limpo (um update completo ainda roda
   // apos a remocao, para nao deixar Spine fantasma). Visual inalterado.
@@ -5314,7 +5314,7 @@ JS_PORTCOMPAT = r"""
         log("polyfill DOM nao aplicado: " + String(e && e.message || e));
     }
 
-    // Visual Novel MV (log 1): controles mobile escrevem img.dataset.imgCold/imgHot.
+    // projeto de teste MV (log 1): controles mobile escrevem img.dataset.imgCold/imgHot.
     // O DOM do pmjs nao entrega 'dataset' em elementos criados via createElement,
     // then o update de quadro lanca erro e o watchdog reinicia o loop 5 vezes.
     try {

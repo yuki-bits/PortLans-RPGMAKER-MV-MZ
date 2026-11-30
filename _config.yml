@@ -1,0 +1,5 @@
+title: PortLans RPG Maker MV/MZ
+description: Wiki e automação de ports RPG Maker MV/MZ para RG35XX e R36S com pmjs, direto do Termux.
+url: https://yuki-bits.github.io
+baseurl: /PortLans-RPGMAKER-MV-MZ
+markdown: kramdown

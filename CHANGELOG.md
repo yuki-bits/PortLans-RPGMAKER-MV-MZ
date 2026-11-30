@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.4-beta
-- **Modo MZ nativo ligado por padrão** (receita 7l aprovada no Visual Novel MZ): todo port RPG Maker MZ + pmjs já sai em 640×480 de verdade — sem esticamento fracionário 816×624 → 640×480 (causa do piso piscante), com `Math.ceil`/`NEAREST` preservados no core, `tileSize=30` redimensionado **por célula** (sem bleed entre frames) e CG centralizada com `Math.max(...)*0,9` e `CG_SHIFT_X=-40`.
+- **Modo MZ nativo ligado por padrão** (receita 7l aprovada no projeto de teste MZ): todo port RPG Maker MZ + pmjs já sai em 640×480 de verdade — sem esticamento fracionário 816×624 → 640×480 (causa do piso piscante), com `Math.ceil`/`NEAREST` preservados no core, `tileSize=30` redimensionado **por célula** (sem bleed entre frames) e CG centralizada com `Math.max(...)*0,9` e `CG_SHIFT_X=-40`.
 - Para voltar ao jeito antigo, use **`--sem-mz-native`**. Ajustes finos: `--tile=30` e `--cg-shift=-40`. `NM_PortTileFix` é desativado no manifesto (arquivo preservado). Em MV nada muda.
 - `NM_PortCompat`: polyfill de `Element.dataset` (corrige `img.dataset.imgCold/imgHot` dos controles mobile no pmjs).
 - Blocklist inicial: `FixImageLoading` (override de `_renderWebGL`), `SimpleVoice` (áudio) e `Eli_MobileControls` (`dataset`) passam a sair desativados já no port; arquivos não são apagados.

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#050506"/>
+  <rect x="6.5" y="6.5" width="51" height="51" fill="none" stroke="#f2f2f4" stroke-width="1.5"/>
+  <text x="32" y="39" fill="#f2f2f4" font-family="monospace" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="-2">PL</text>
+  <rect x="43" y="41" width="4" height="4" fill="#62626a"/>
+</svg>

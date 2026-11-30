@@ -14,7 +14,7 @@ Ferramenta e **wiki aberta** que, a partir de **uma cópia sua** de um jogo **RP
 - **Não envie** os ports gerados ao PortMaster nem a outros catálogos ou repositórios.
 - O PortLans **não inclui jogos**, **não inclui binários proprietários protegidos**, **não remove proteções** e **não descriptografa** arquivos. Se encontrar assets criptografados, apenas avisa.
 - Use apenas jogos que você possui, respeitando as leis e licenças do seu país.
-- É um projeto **hobista, didático e em beta**. Alguns jogos funcionam bem, outros exigem ajustes. Veja o [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+- É um projeto **hobista, didático e em beta**. Alguns jogos funcionam bem, outros exigem ajustes. Veja o [KNOWN_ISSUES.md](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/KNOWN_ISSUES.md).
 
 ---
 
@@ -62,8 +62,8 @@ Pasta do port + launcher .sh
 
 Foi feito por um hobista, **de leigo para leigo**. Além de automatizar toda a montagem do port no Termux, este repositório funciona como uma **wiki passo a passo** para você entender como cada ajuste funciona por baixo dos panos (normalização Linux, conversão de imagens/áudio, plugins de proteção e leitura de `log.txt`).
 
-- **[Tutorial completo (passo a passo para iniciantes)](docs/TUTORIAL.md)**
-- **[Como funciona a correção automática por log](docs/CORRECAO-AUTOMATICA.md)**
+- **[Tutorial completo (passo a passo para iniciantes)](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/docs/TUTORIAL.md)**
+- **[Como funciona a correção automática por log](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/docs/CORRECAO-AUTOMATICA.md)**
 
 ---
 
@@ -225,17 +225,17 @@ Use `portlans --verificar` antes de portar. **Ainda não existe `--dry-run` impl
 
 ## Documentação
 
-- [Histórico de versões](CHANGELOG.md)
-- [Política de segurança e modelo de confiança](SECURITY.md)
-- [Testes automatizados](tests/test_installer.sh) (também executados no GitHub Actions)
+- [Histórico de versões](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/CHANGELOG.md)
+- [Política de segurança e modelo de confiança](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/SECURITY.md)
+- [Testes automatizados](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/tests/test_installer.sh) (também executados no GitHub Actions)
 
-- [Tutorial completo (passo a passo para iniciantes)](docs/TUTORIAL.md)
-- [Como funciona a correção automática](docs/CORRECAO-AUTOMATICA.md)
-- [Bugs conhecidos](KNOWN_ISSUES.md)
-- [Compatibilidade: relatos de aparelhos e jogos](COMPATIBILIDADE.md)
-- [Agradecimentos e ferramentas usadas](AGRADECIMENTOS.md)
-- [Como ajudar](CONTRIBUINDO.md) e [Roadmap](ROADMAP.md)
+- [Tutorial completo (passo a passo para iniciantes)](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/docs/TUTORIAL.md)
+- [Como funciona a correção automática](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/docs/CORRECAO-AUTOMATICA.md)
+- [Bugs conhecidos](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/KNOWN_ISSUES.md)
+- [Compatibilidade: relatos de aparelhos e jogos](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/COMPATIBILIDADE.md)
+- [Agradecimentos e ferramentas usadas](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/AGRADECIMENTOS.md)
+- [Como ajudar](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/CONTRIBUINDO.md) e [Roadmap](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/ROADMAP.md)
 
 ## Licença
 
-[MIT](LICENSE). Vale para o código e documentação do PortLans. Os jogos e a runtime `pmjs` pertencem aos seus respectivos autores.
+[MIT](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/LICENSE). Vale para o código e documentação do PortLans. Os jogos e a runtime `pmjs` pertencem aos seus respectivos autores.
