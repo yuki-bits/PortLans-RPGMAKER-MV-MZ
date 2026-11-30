@@ -11,6 +11,7 @@
 - Checklist visual obrigatório impresso no fim do port (piso, CG, frames do sprite, alinhamento do toque). Sucesso só após confirmação do usuário.
 - Correções Spine de 29/11 (embed do `pixi-spine.js`, lazy load, split de atlas, tune de update) permanecem incluídas nesta versão.
 - Ajuste de usabilidade: o modo nativo deixou de ser opcional e passou a ser o padrão; README, Tutorial e "Como funciona" ganharam explicações em linguagem simples (o projeto também é uma wiki).
+- Aula completa (`docs/AULA.md` e `/aula/`): 12 capítulos sobre pastas, etapas, runtime `pmjs`, plugins, tilemap, CG, controles e dicionário técnico, sem nome de título. Aviso final: a aula é viva e muda quando surgir uma rota de otimização melhor.
 - O fallback de sintaxe JS usado quando não há `node` agora entende expressões regulares: um plugin com `/\{/` não é mais confundido com bloco aberto nem desativado à toa.
 - `instalar.sh` também valida `bash -n` nos arquivos baixados antes de substituir os locais.
 
