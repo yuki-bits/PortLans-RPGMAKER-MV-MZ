@@ -8,7 +8,7 @@ labels: bug
 **Tipo de jogo:** (engine MV ou MZ, gênero — sem nome do jogo)
 **Aparelho:** (ex.: Anbernic RG35XX Plus)
 **Versão do Knulli:**
-**Versão do PortLans:** (ex.: 0.3-beta)
+**Versão do PortLans:** (ex.: 0.4-beta — confira a mais recente em Releases)
 
 **O que aconteceu:**
 

@@ -1,7 +1,12 @@
-# Tutorial completo — PortLans 0.3-beta
+# Tutorial completo — PortLans 0.4-beta
 
 Este tutorial é para quem nunca programou. Siga na ordem. Cada passo diz **o que fazer**, **o que você deve ver**
 e **o que não fazer**.
+
+> **Baixe sempre a versão mais recente:** [Release mais nova](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/releases/latest).
+> As releases antigas (`v0.3-beta`, `0.3.1`, `0.3.2` e anteriores) ficam no histórico só como registro. Não baixe delas:
+> não têm o modo MZ nativo, a blocklist nem a proteção contra downgrade da versão atual.
+> Se você chegou aqui por um link antigo, ignore a versão antiga e use o link acima.
 
 ---
 
@@ -32,6 +37,7 @@ cd PortLans-RPGMAKER-MV-MZ
 bash instalar.sh
 ```
 
+- Se preferir baixar um pacote em vez do `git clone`, use **somente** a [release mais recente](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/releases/latest). Na lista de releases, escolha sempre a primeira — as antigas não têm os ajustes atuais.
 - O `instalar.sh` cria a pasta `PortLans` no armazenamento do celular e os comandos `portar`, `correcao` e `portlans`.
 - **Você deve ver:** a mensagem de instalação concluída.
 - **Não faça:** não apague a pasta `PortLans-RPGMAKER-MV-MZ` depois da instalação se quiser atualizar depois.
@@ -111,7 +117,7 @@ O log fica guardado na pasta 5 e é lido de novo quando você gerar o port.
 
 ## Parte 5 — Atualizar o PortLans
 
-Quando sair uma versão nova (veja as novidades na página de *Releases* do GitHub), há dois jeitos.
+Quando sair uma versão nova, baixe sempre a [release mais recente](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/releases/latest) — nunca uma da lista de antigas. Há dois jeitos.
 
 ### Jeito 1: online, com um comando
 
@@ -201,7 +207,7 @@ Downloads, que no Termux fica em `~/storage/downloads`).
 
 ```sh
 git add -A
-git commit -m "PortLans 0.3-beta: tutorial, bugs conhecidos, compatibilidade e correcao automatica"
+git commit -m "PortLans 0.4-beta: tutorial, bugs conhecidos, compatibilidade e correcao automatica"
 git push
 ```
 
@@ -215,6 +221,7 @@ Quando o `git push` pedir usuário e senha: no usuário, digite seu nome de usu�
 
 | O que aparece | O que fazer |
 |---|---|
+| Baixei uma release antiga e o comando não funciona | Apague esse pacote e baixe só a [release mais recente](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/releases/latest). |
 | `comando nao encontrado: portar` | Rode `bash instalar.sh` de novo dentro da pasta do repositório. |
 | `ffmpeg ausente` | Rode `pkg install ffmpeg`. |
 | `Port deste log nao encontrado` | Gere o port desse jogo antes, depois rode `correcao` de novo. |
