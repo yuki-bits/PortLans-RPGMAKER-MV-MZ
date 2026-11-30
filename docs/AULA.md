@@ -404,10 +404,10 @@ pasta 6, copie a pasta do port para um lugar seguro. Regra simples: **backup pri
 
 ## Continue aprendendo
 
-- [Como funciona — as 8 etapas](COMO-FUNCIONA.md) — versão resumida, com as opções avançadas.
-- [Correção automática por log](CORRECAO-AUTOMATICA.md) — como o bloqueio de plugins é aprendido.
-- [Tutorial completo](TUTORIAL.md) — o passo a passo para quem está começando agora.
-- [Compatibilidade](COMPATIBILIDADE.md) — o teto medido e por que ele existe.
+- [Como funciona — as 8 etapas](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/docs/COMO-FUNCIONA.md) — versão resumida, com as opções avançadas.
+- [Correção automática por log](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/docs/CORRECAO-AUTOMATICA.md) — como o bloqueio de plugins é aprendido.
+- [Tutorial completo](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/docs/TUTORIAL.md) — o passo a passo para quem está começando agora.
+- [Compatibilidade](https://github.com/yuki-bits/PortLans-RPGMAKER-MV-MZ/blob/main/COMPATIBILIDADE.md) — o teto medido e por que ele existe.
 
 <div class="aviso-final">
 <p class="aviso-titulo">Aviso final — esta aula é viva</p>
