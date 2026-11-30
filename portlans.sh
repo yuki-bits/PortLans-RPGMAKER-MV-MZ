@@ -32,6 +32,9 @@
 #    --diag-plugins     so lista os plugins incompativeis detectados
 #    --keep-apk-plugins nao desativa plugins de wrapper de APK
 #    --no-guard         nao instala o NM_PortGuardian (corretor em tempo real)
+#    --mz-native        MZ/pmjs 640x480 nativo: piso sem piscar, tile menor e CG central (receita 7l)
+#    --tile=30          com --mz-native: tamanho do tile na arte (padrao 30; original 48)
+#    --cg-shift=-40     com --mz-native: deslocamento horizontal da CG em pixels (padrao -40)
 #    -h, --help         mostra esta ajuda
 #
 #  Variaveis opcionais: PORTLANS_DIR (pasta base), PORTLANS_PERFIL=LEVE|MEDIO|PESADO,
@@ -39,7 +42,7 @@
 # =============================================================================
 set -Ee
 
-PORTLANS_VERSAO="0.3-beta"
+PORTLANS_VERSAO="0.4-beta"
 PORTLANS_DIR="${PORTLANS_DIR:-/storage/emulated/0/PortLans}"
 PASTA_APK="$PORTLANS_DIR/1 - Coloque seu APK aqui"
 BASE_PORTS="${BASE_PORTS:-$PORTLANS_DIR/2 - Jogos portados}"
@@ -65,6 +68,9 @@ OPT_PNGQUANT=0
 OPT_DIAG_PLUGINS=0
 OPT_KEEP_APK_PLUGINS=0
 OPT_NO_GUARD=0
+OPT_MZ_NATIVE=0
+OPT_TILE="30"
+OPT_CG_SHIFT="-40"
 OPT_APLICAR_LOG=0
 OPT_CORRIGIR=0
 OPT_INSTALAR=0
@@ -76,7 +82,7 @@ ENTRADA2=""
 uso() {
   echo "PortLans RPGMAKER MV/MZ v$PORTLANS_VERSAO"
   echo "Facil : portlans.sh                (porta tudo da pasta 1)   |   portlans.sh --corrigir   (le os logs da pasta 5)"
-  echo "Uso   : portlans.sh <apk_ou_pasta_do_jogo> [--diag] [--intro] [--no-webp] [--no-res] [--sem-esticar] [--mz-font] [--pngquant] [--diag-plugins] [--keep-apk-plugins] [--no-guard]"
+  echo "Uso   : portlans.sh <apk_ou_pasta_do_jogo> [--diag] [--intro] [--no-webp] [--no-res] [--sem-esticar] [--mz-font] [--pngquant] [--diag-plugins] [--keep-apk-plugins] [--no-guard] [--mz-native] [--tile=30] [--cg-shift=-40]"
   echo "Corrigir um port a partir do log: portlans.sh --aplicar-log <log.txt> [pasta_do_port]"
   echo "Comandos no Termux: portlans.sh --instalar-comandos  (cria: portar, correcao, portlans)"
   echo "Conferir o celular  : portlans.sh --verificar        (diz o que falta instalar)"
@@ -96,6 +102,9 @@ for arg in "$@"; do
     --diag-plugins) OPT_DIAG_PLUGINS=1 ;;
     --keep-apk-plugins) OPT_KEEP_APK_PLUGINS=1 ;;
     --no-guard) OPT_NO_GUARD=1 ;;
+    --mz-native) OPT_MZ_NATIVE=1 ;;
+    --tile=*) OPT_TILE="${arg#*=}" ;;
+    --cg-shift=*) OPT_CG_SHIFT="${arg#*=}" ;;
     --aplicar-log) OPT_APLICAR_LOG=1 ;;
     --corrigir) OPT_CORRIGIR=1 ;;
     --instalar-comandos) OPT_INSTALAR=1 ;;
@@ -232,6 +241,9 @@ opts_repassar() {
   [ "$OPT_DIAG_PLUGINS" -eq 1 ] && printf '%s\n' --diag-plugins
   [ "$OPT_KEEP_APK_PLUGINS" -eq 1 ] && printf '%s\n' --keep-apk-plugins
   [ "$OPT_NO_GUARD" -eq 1 ] && printf '%s\n' --no-guard
+  [ "$OPT_MZ_NATIVE" -eq 1 ] && printf '%s\n' --mz-native
+  [ -n "$OPT_TILE" ] && printf '%s\n' "--tile=$OPT_TILE"
+  [ -n "$OPT_CG_SHIFT" ] && printf '%s\n' "--cg-shift=$OPT_CG_SHIFT"
   return 0
 }
 
@@ -1051,9 +1063,12 @@ def _resolucao_sistema(sys_path, no_res):
     return 800, 600
 
 
-def cmd_pmjs_config(cfg_path, no_res, sys_path=""):
+def cmd_pmjs_config(cfg_path, no_res, sys_path="", native="0"):
     """Gera pmjs.config.json oficial (memoryReducer + ASTC/LZ4 no 1o boot do console)."""
-    w, h = _resolucao_sistema(sys_path, no_res == "1")
+    if native == "1":
+        w, h = 640, 480
+    else:
+        w, h = _resolucao_sistema(sys_path, no_res == "1")
     cfg = {
         "display": {
             "width": w,
@@ -1068,6 +1083,8 @@ def cmd_pmjs_config(cfg_path, no_res, sys_path=""):
                 "img/tilesets/",
                 "img/characters/",
                 "img/faces/",
+                "img/pictures/",
+                "img/spines/",
             ],
             "pageCodec": "lz4",
             "workspaceBytes": 268435456,
@@ -1077,7 +1094,7 @@ def cmd_pmjs_config(cfg_path, no_res, sys_path=""):
         json.dump(cfg, f, ensure_ascii=False, indent=2)
         f.write("\n")
     print(
-        "      pmjs.config.json gerado (%dx%d | memoryReducer=True | astc=True | pageCodec=lz4 | workspace=256MiB)."
+        "      pmjs.config.json gerado (%dx%d | memoryReducer=True | astc=True | lossless=system/tilesets/characters/faces/pictures/spines | pageCodec=lz4 | workspace=256MiB)."
         % (w, h)
     )
 
@@ -1098,7 +1115,7 @@ def cmd_pacote(pkg_path, nome, no_res):
         json.dump(pkg, f, ensure_ascii=False, indent=2)
         f.write("\n")
 
-def cmd_sistema(p, eng, no_res, mz_font):
+def cmd_sistema(p, eng, no_res, mz_font, native="0"):
     try:
         data = json.loads(ler_texto(p))
     except Exception as e:
@@ -1111,7 +1128,17 @@ def cmd_sistema(p, eng, no_res, mz_font):
         print("      AVISO CRITICO: System.json indica criptografia ativa (hasEncryptedImages/Audio = true)!")
     mudou = False
     adv = data.get("advanced")
-    if no_res:
+    if native is True or native == "1":
+        if "screenWidth" in data: data["screenWidth"] = 640; mudou = True
+        if "screenHeight" in data: data["screenHeight"] = 480; mudou = True
+        if isinstance(adv, dict):
+            adv["screenWidth"] = 640
+            adv["screenHeight"] = 480
+            adv["uiAreaWidth"] = 640
+            adv["uiAreaHeight"] = 480
+            mudou = True
+        print("      [MZ NATIVO] System.json ajustado para 640x480 (escala 1:1).")
+    elif no_res:
         print("      [--no-res] Resolucao do System.json mantida como veio.")
     else:
         if "screenWidth" in data:
@@ -1305,6 +1332,10 @@ _BLOQ_HASH = {
     "514841fe62bd0bdeeb1416aac1e8d4bf70ff9090": "gravador de tela (MediaRecorder) inexistente no pmjs; derruba o boot",
     "3d2abc1c3846575fc49e87d9129a7f6d3c7abd73": "redefine Image.prototype.src, que o pmjs já define (falha no setup)",
     "f6a404960e2621225114123f04d970ad1261422a": "varre www/img, inexistente no pmjs (ENOENT no boot)",
+    # Correcoes de 29/11 (logs): desativados JA na geracao do port, sem precisar de 'correcao'.
+    "ba09d00832b8d2071bdbb7aa985c63cb92f7ac75": "override de Sprite._renderWebGL: pmjs recusa a capacidade nativa e derruba o loop",
+    "dffde9d910d13bf27a4969c3105486a76b7a65dd": "redefine AudioManager.createBufferWithAnalyser e derruba o loop",
+    "1fffbf14b6aace9ea8bbb494cacd3a5195d462ed": "usa img.dataset do DOM do pmjs (erro por quadro e watchdog)",
 }
 _HASH_CACHE_TERCEIROS = "ca9b84c195ebeb786fc36ed51a06f681c4854b46"
 _NOTA_TELA_HASH = frozenset(("ec179323d9003aa24ccffe3ce2815c767f7ec63f", "4d984abda39d6ff4464fab926ec596a43abe2ca1", "c75c70b0a7ffaf6ccf3cbc75ea011014713947b9", "f0894ebd27720a7d478f99c0b322fcb31a9a4ecd"))
@@ -2867,6 +2898,30 @@ JS_OPTIMIZER = r'''
     ' | skipOffscreen=' + (CFG.skip ? ('LIGADO (minSprites=' + CFG.minSprites + ' margem=' + CFG.marginTiles +
       ' tiles heartbeat=' + CFG.heartbeat + ')') : 'desligado') +
     ' | ganchos: spriteset=' + okSS + ' mapa=' + okGM + ' cena=' + okSC + (CFG.skip ? (' sprite=' + okSP) : ''));
+
+  // CORRECAO PortLans (log visual novel MV 4): o MV cria 100 Sprite_Picture e
+  // atualiza todos por frame, mesmo com ~90 vazios. Pula o update quando
+  // nao ha picture e o sprite ja foi limpo (um update completo ainda roda
+  // apos a remocao, para nao deixar Spine fantasma). Visual inalterado.
+  try {
+    if (typeof Sprite_Picture !== 'undefined' && Sprite_Picture.prototype &&
+        !Sprite_Picture.prototype.__nmSkipEmpty) {
+      var _nmPicUpdate = Sprite_Picture.prototype.update;
+      Sprite_Picture.prototype.update = function () {
+        var pic = null;
+        try { pic = this.picture(); } catch (e) { return _nmPicUpdate.apply(this, arguments); }
+        if (pic) {
+          this.__nmEmptyClean = false;
+        } else if (this.__nmEmptyClean && !this.bitmap && !this.visible) {
+          return;
+        }
+        var r = _nmPicUpdate.apply(this, arguments);
+        if (!pic) this.__nmEmptyClean = true;
+        return r;
+      };
+      Sprite_Picture.prototype.__nmSkipEmpty = true;
+    }
+  } catch (e) { }
 })();
 '''
 
@@ -3314,6 +3369,47 @@ def _estado_plugin_plugins_js(pjs, nome):
 # --------------------------------------------------------------- 8. auditoria
 def cmd_auditoria(dest):
     www = os.path.join(dest, "www")
+
+    # v0.4: checa a receita MZ nativa antes das verificacoes classicas.
+    try:
+        plug = os.path.join(www, "js", "plugins", "NM_PortStretch.js")
+        nativo = os.path.isfile(plug) and "RESOLUCAO NATIVA 640x480" in ler_texto_enc(plug)[0]
+        sysj = os.path.join(www, "data", "System.json")
+        cfgj = os.path.join(dest, "pmjs.config.json")
+        sj = json.loads(ler_texto(sysj)) if os.path.isfile(sysj) else {}
+        cj = json.loads(ler_texto(cfgj)) if os.path.isfile(cfgj) else {}
+        adv = sj.get("advanced") if isinstance(sj.get("advanced"), dict) else {}
+        disp = cj.get("display") if isinstance(cj.get("display"), dict) else {}
+        if nativo:
+            res_ok = (adv.get("screenWidth") == 640 and adv.get("screenHeight") == 480 and
+                      disp.get("width") == 640 and disp.get("height") == 480)
+            print(" [OK] MZ nativo 640x480 (System/pmjs)." if res_ok else
+                  " [ERRO] MZ nativo: System.json/pmjs.config.json divergem de 640x480.")
+            print(" [OK] CG centralizada (CG_SHIFT_X/COVER)." if
+                  "CG_SHIFT_X" in ler_texto_enc(plug)[0] else
+                  " [AVISO] patch de CG ausente do NM_PortStretch.")
+            tile = int(sj.get("tileSize", 48) or 48)
+            ruins = []
+            for pasta in ("tilesets", "characters"):
+                base = os.path.join(www, "img", pasta)
+                if not os.path.isdir(base):
+                    continue
+                for fn in os.listdir(base):
+                    if not fn.lower().endswith(".png"):
+                        continue
+                    try:
+                        with Image.open(os.path.join(base, fn)) as im:
+                            if im.size[0] % tile or im.size[1] % tile:
+                                ruins.append(fn)
+                    except Exception:
+                        pass
+            print(" [OK] tileSize=%d e imagens multiplos exatos." % tile if not ruins else
+                  " [AVISO] %d imagem(ns) nao multiplas de tileSize=%d: %s" %
+                  (len(ruins), tile, ruins[:3]))
+        cmd_js_syntax(www, "0")
+    except Exception as e:
+        print(" [AVISO] auditoria v0.4 nao concluida: %s" % e)
+
     for rel in ("package.json", "pmjs.config.json", os.path.join("www", "data", "System.json")):
         jp = os.path.join(dest, rel)
         if os.path.isfile(jp):
@@ -3591,7 +3687,7 @@ def _achar_port(destino, jogo):
     return achados[0] if len(achados) == 1 else None
 
 
-def _desativar_no_plugins_js(www, nomes):
+def _desativar_no_plugins_js(www, nomes, permitir_internos=False):
     """Desativa apenas entradas unicas/ativas; backup versionado e escrita atomica."""
     import tempfile
     pjs = os.path.join(www, "js", "plugins.js")
@@ -3606,7 +3702,7 @@ def _desativar_no_plugins_js(www, nomes):
     trecho = raw[ini+1:fim]
     feitos = []
     for nome in sorted(set(nomes)):
-        if nome.lower().startswith("nm_port"):
+        if nome.lower().startswith("nm_port") and not permitir_internos:
             print("AVISO: plugin interno %s protegido; nao sera desativado." % nome)
             continue
         matches = []
@@ -3717,6 +3813,725 @@ def _exportar_correcao(www, log_path, jogo, aplicados, corrigidas, desativar, ca
         return None
 
 
+def garantir_spine_embutido(www):
+    """Embebe pixi-spine.js dentro de pixi.js e marca o carregamento no log.
+
+    O pmjs executa os scripts declarados de origem, mas ignorou pixi-spine.js
+    mesmo depois de declarado no index.html (o plugin continuou injetando o
+    <script> dinamico, que fica _started=false). pixi.js SEMPRE e executado,
+    entao a lib passa a rodar como parte dele. Um guard anti-duplicata evita
+    aplicar duas vezes caso o index.html antigo ainda esteja no aparelho.
+    """
+    import datetime
+    lib = os.path.join(www, "js", "libs", "pixi-spine.js")
+    pixi = os.path.join(www, "js", "libs", "pixi.js")
+    plugin = os.path.join(www, "js", "plugins", "PictureSpine.js")
+    if not (os.path.isfile(lib) and os.path.isfile(pixi)):
+        return []
+    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    feitos = []
+
+    def backup(caminho):
+        bak = "%s.bak_%s" % (caminho, stamp)
+        n = 1
+        while os.path.exists(bak):
+            bak = "%s.bak_%s_%02d" % (caminho, stamp, n)
+            n += 1
+        shutil.copy2(caminho, bak)
+        return bak
+
+    # 1) Guard anti-duplicata + diagnostico dentro da propria lib.
+    try:
+        texto_lib, enc_lib = ler_texto_enc(lib)
+    except Exception:
+        return []
+    if "NM_PortLansSpine" not in texto_lib:
+        backup(lib)
+        novo_lib = ("/* NM_PortLansSpine: executa uma unica vez. */\n"
+                    "if (!PIXI.spine) {\n" + texto_lib +
+                    "\n}\nconsole.log('[NM_PortLansSpine] lib pronta: PIXI.spine=' + "
+                    "(typeof PIXI.spine));\n")
+        with open(lib, "wb") as f:
+            f.write(novo_lib.encode(enc_lib))
+        feitos.append("pixi-spine.js: guard anti-duplicata + log de diagnostico")
+
+    # 2) Embebe a lib no pixi.js (script que o runtime SEMPRE executa).
+    try:
+        raw_pixi, enc_pixi = ler_texto_enc(pixi)
+    except Exception:
+        return feitos
+    if "PIXI.spine = pixi_spine" not in raw_pixi:
+        bloco = ler_texto_enc(lib)[0]
+        nl = "\r\n" if "\r\n" in raw_pixi else "\n"
+        if nl != "\n":
+            bloco = bloco.replace("\n", nl)
+        backup(pixi)
+        novo_pixi = (raw_pixi.rstrip("\r\n") + nl + nl +
+                     "/* NM_PortLansSpine: pixi-spine embutido (script extra do "
+                     "index.html ignorado pelo pmjs). */" + nl + bloco + nl)
+        with open(pixi, "wb") as f:
+            f.write(novo_pixi.encode(enc_pixi))
+        feitos.append("pixi.js: pixi-spine embutido")
+
+    # 3) Diagnostico no plugin: o proximo log diz se PIXI.spine existe.
+    if os.path.isfile(plugin):
+        try:
+            txt_p, enc_p = ler_texto_enc(plugin)
+        except Exception:
+            txt_p = ""
+        if txt_p and "[NM_PortLansSpine] PictureSpine" not in txt_p:
+            marca = "'use strict';"
+            pos = txt_p.find(marca)
+            if pos >= 0:
+                pos += len(marca)
+                log_linha = ("\n    console.log('[NM_PortLansSpine] PictureSpine init: "
+                             "PIXI.spine=' + (typeof PIXI.spine));")
+                backup(plugin)
+                with open(plugin, "wb") as f:
+                    f.write((txt_p[:pos] + log_linha + txt_p[pos:]).encode(enc_p))
+                feitos.append("PictureSpine.js: log de diagnostico")
+    return feitos
+
+
+def cmd_spine_embed(www):
+    feitos = garantir_spine_embutido(www)
+    if feitos:
+        for linha in feitos:
+            print("      [SPINE EMBED] %s" % linha)
+    else:
+        print("      [SPINE EMBED] pixi-spine ja embutido e diagnosticos presentes.")
+    return feitos
+
+
+def ativar_spine_lazy(www):
+    """Carrega os skeletons Spine soba demanda em vez de todos no boot.
+
+    O PictureSpine com 'disable auto loading=false' baixa os 13 JSON e cria
+    texturas para todos os atlases de uma vez (~113 MP de pixels neste jogo).
+    No RG35XX-Plus isso aparece no log como paradas de 4 a 16s fora do JS,
+    imageRequests alto e fps proximo de 1. Com lazy=true os dados entram
+    apenas quando um Sprite_Spine pede setSkeleton().
+    """
+    import datetime, re
+    p = os.path.join(www, "js", "plugins.js")
+    if not os.path.isfile(p):
+        return []
+    try:
+        raw, enc = ler_texto_enc(p)
+    except Exception:
+        return []
+    m = re.search(r'^[^\n]*"name"\s*:\s*"PictureSpine"[^\n]*$', raw, re.M)
+    if not m or not re.search(r'"disable auto loading"\s*:\s*"false"', m.group(0)):
+        return []
+    novo_seg, n = re.subn(
+        r'("disable auto loading"\s*:\s*)"false"', r'\1"true"', m.group(0), count=1)
+    if not n:
+        return []
+    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    bak = "%s.bak_%s" % (p, stamp)
+    i = 1
+    while os.path.exists(bak):
+        bak = "%s.bak_%s_%02d" % (p, stamp, i)
+        i += 1
+    shutil.copy2(p, bak)
+    novo = raw[:m.start()] + novo_seg + raw[m.end():]
+    with open(p, "wb") as f:
+        f.write(novo.encode(enc))
+    return ["plugins.js: PictureSpine disable auto loading=true (lazy)"]
+
+
+def cmd_spine_lazy(www):
+    feitos = ativar_spine_lazy(www)
+    if feitos:
+        for linha in feitos:
+            print("      [SPINE LAZY] %s" % linha)
+    else:
+        print("      [SPINE LAZY] PictureSpine ja carrega soba demanda (ou ausente).")
+    return feitos
+
+
+def otimizar_spine_update(www):
+    """Evita recriar o mesmo Spine e atualizar pictures apagadas (log 8).
+
+    O MV mantem 100 Sprite_Picture/100 Sprite_Spine. O PictureSpine atualizava
+    todos por frame e, como Game_Spine.setSkeleton() acrescenta Date.now() ao
+    nome, reexibir a mesma picture reconstruia o PIXI.spine.Spine e disparava
+    restoreAnimation() com laco de catch-up (max=794ms em CGI/Sprite_Picture).
+    """
+    import datetime
+    p = os.path.join(www, "js", "plugins", "PictureSpine.js")
+    if not os.path.isfile(p):
+        return []
+    try:
+        raw, enc = ler_texto_enc(p)
+    except Exception:
+        return []
+    antigo_update = """        update() {
+            let spine = this.spine();
+            this.updateSkeleton(spine);
+"""
+    novo_update = """        update() {
+            // CORRECAO PortLans: nao gasta CPU com picture apagada.
+            if (this.parent && !this.parent.visible) return;
+            let spine = this.spine();
+            this.updateSkeleton(spine);
+"""
+    antigo_skel = """        updateSkeleton(spine) {
+            if (spine) {
+                if (spine.skeleton != this._skeleton) {
+                    this.init();
+                    let skeleton = spine.skeleton.replace(/_\\d+$/, '');
+"""
+    novo_skel = """        updateSkeleton(spine) {
+            if (spine) {
+                // CORRECAO PortLans: mesmo modelo (so o sufixo de tempo mudou)
+                // reaproveita o Spine existente em vez de reconstrui-lo.
+                let baseAtual  = String(spine.skeleton || '').replace(/_\\d+$/, '');
+                let baseAntigo = String(this._skeleton || '').replace(/_\\d+$/, '');
+                if (baseAtual && baseAntigo && baseAtual === baseAntigo && this._data) {
+                    this._skeleton  = spine.skeleton;
+                    this._track     = {};
+                    this._skin      = [];
+                    this._mix       = {};
+                    this._color     = {};
+                    this._mosaic    = {};
+                    this._isRestore = false;
+                    try {
+                        this._data.state.clearTracks();
+                        this._data.skeleton.setToSetupPose();
+                    } catch (e) {}
+                } else if (spine.skeleton != this._skeleton) {
+                    this.init();
+                    let skeleton = spine.skeleton.replace(/_\\d+$/, '');
+"""
+    import datetime as _dt
+    stamp = _dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    # SU_ExpandedPictureSpine substitui updateSkeleton DEPOIS do PictureSpine.
+    # Sem patched-lo tambem, o reaproveitamento nunca vale nesses jogos:
+    # Container/SpineMesh crescem sem limite (log visual novel MV 3).
+    antigo_su = """    Sprite_Spine.prototype.updateSkeleton = function (spine) {
+        if (spine) {
+            if (spine.skeleton != this._skeleton) {
+                this.init();
+                let skeleton = spine.skeleton.replace(/_\\d+$/, "");
+"""
+    novo_su = """    Sprite_Spine.prototype.updateSkeleton = function (spine) {
+        if (spine) {
+            // CORRECAO PortLans: mesmo modelo (so o sufixo de tempo mudou)
+            // reaproveita o Spine existente em vez de reconstrui-lo.
+            let baseAtual  = String(spine.skeleton || '').replace(/_\\d+$/, '');
+            let baseAntigo = String(this._skeleton || '').replace(/_\\d+$/, '');
+            if (baseAtual && baseAntigo && baseAtual === baseAntigo && this._data) {
+                this._skeleton  = spine.skeleton;
+                this._track     = {};
+                this._skin      = [];
+                this._mix       = {};
+                this._color     = {};
+                this._mosaic    = {};
+                this._isRestore = false;
+                try {
+                    this._data.state.clearTracks();
+                    this._data.skeleton.setToSetupPose();
+                } catch (e) {}
+            } else if (spine.skeleton != this._skeleton) {
+                this.init();
+                let skeleton = spine.skeleton.replace(/_\\d+$/, "");
+"""
+    feitos = []
+    novo = raw
+    if antigo_update in novo:
+        novo = novo.replace(antigo_update, novo_update, 1)
+        feitos.append("PictureSpine.js: update ignora pictures invisiveis")
+    if antigo_skel in novo:
+        novo = novo.replace(antigo_skel, novo_skel, 1)
+        feitos.append("PictureSpine.js: reaproveita Spine do mesmo modelo")
+    su = os.path.join(www, "js", "plugins", "SU_ExpandedPictureSpine.js")
+    if not feitos and not os.path.isfile(su):
+        return []
+    if os.path.isfile(su):
+        try:
+            su_raw, su_enc = ler_texto_enc(su)
+            su_novo = su_raw
+            if antigo_su in su_raw:
+                su_novo = su_raw.replace(antigo_su, novo_su, 1)
+        except Exception:
+            su_novo = None
+        if su_novo != su_raw:
+            su_bak = "%s.bak_%s" % (su, stamp)
+            shutil.copy2(su, su_bak)
+            with open(su, "wb") as f:
+                f.write(su_novo.encode(su_enc))
+            feitos.append("SU_ExpandedPictureSpine.js: reaproveita Spine do mesmo modelo")
+    bak = "%s.bak_%s" % (p, stamp)
+    i = 1
+    while os.path.exists(bak):
+        bak = "%s.bak_%s_%02d" % (p, stamp, i)
+        i += 1
+    shutil.copy2(p, bak)
+    with open(p, "wb") as f:
+        f.write(novo.encode(enc))
+    return feitos
+
+
+def cmd_spine_tune(www):
+    feitos = otimizar_spine_update(www)
+    if feitos:
+        for linha in feitos:
+            print("      [SPINE TUNE] %s" % linha)
+    else:
+        print("      [SPINE TUNE] PictureSpine ja otimizado (ou padrao diferente).")
+    return feitos
+
+
+def otimizar_picture_vazia(www):
+    """Pula update de Sprite_Picture vazio (log visual novel MV 4).
+
+    O MV cria 100 Sprite_Picture e chama update em todos por frame, mesmo com
+    ~90 sem picture. Cada update custa ~0.2ms; 33.000 chamadas em 15s comem
+    mais da metade da CPU do jogo. O proxy so pula depois que o sprite ja foi
+    limpo uma vez (um update completo roda apos a remocao para nao deixar
+    Spine fantasma). Nao altera imagem, camera, toque nem resolucao.
+    """
+    p = os.path.join(www, "js", "plugins", "NM_PortOptimizer.js")
+    if not os.path.isfile(p):
+        return []
+    try:
+        raw, enc = ler_texto_enc(p)
+    except Exception:
+        return []
+    if "__nmSkipEmpty" in raw:
+        return []
+    idx = raw.rfind("})();")
+    if idx < 0:
+        return []
+    bloco = '''
+  // CORRECAO PortLans (log visual novel MV 4): o MV cria 100 Sprite_Picture e
+  // atualiza todos por frame, mesmo com ~90 vazios. Pula o update quando
+  // nao ha picture e o sprite ja foi limpo (um update completo ainda roda
+  // apos a remocao, para nao deixar Spine fantasma). Visual inalterado.
+  try {
+    if (typeof Sprite_Picture !== 'undefined' && Sprite_Picture.prototype &&
+        !Sprite_Picture.prototype.__nmSkipEmpty) {
+      var _nmPicUpdate = Sprite_Picture.prototype.update;
+      Sprite_Picture.prototype.update = function () {
+        var pic = null;
+        try { pic = this.picture(); } catch (e) { return _nmPicUpdate.apply(this, arguments); }
+        if (pic) {
+          this.__nmEmptyClean = false;
+        } else if (this.__nmEmptyClean && !this.bitmap && !this.visible) {
+          return;
+        }
+        var r = _nmPicUpdate.apply(this, arguments);
+        if (!pic) this.__nmEmptyClean = true;
+        return r;
+      };
+      Sprite_Picture.prototype.__nmSkipEmpty = true;
+    }
+  } catch (e) { }
+'''
+    novo = raw[:idx] + bloco + raw[idx:]
+    import datetime as _dt
+    stamp = _dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+    bak = "%s.bak_%s" % (p, stamp)
+    i = 1
+    while os.path.exists(bak):
+        bak = "%s.bak_%s_%02d" % (p, stamp, i)
+        i += 1
+    shutil.copy2(p, bak)
+    with open(p, "wb") as f:
+        f.write(novo.encode(enc))
+    return ["NM_PortOptimizer.js: update de picture vazia ignorado"]
+
+
+def cmd_picture_tune(www):
+    feitos = otimizar_picture_vazia(www)
+    if feitos:
+        for linha in feitos:
+            print("      [PICTURE TUNE] %s" % linha)
+    else:
+        print("      [PICTURE TUNE] picture vazia ja otimizado (ou plugin ausente).")
+    return feitos
+
+
+def garantir_pixi_spine_index(www):
+    """Inclui pixi-spine.js no index.html, antes dos plugins.
+
+    O PictureSpine so injeta o <script> via DOM quando PIXI.spine nao existe.
+    No pmjs esse script dinamico fica com _started=false e nunca roda: o registro
+    de skeletons continua vazio e NENHUM sprite Spine aparece, sem gerar erro.
+    Um script declarado no index.html, pelo contrario, e executado pelo runtime.
+    """
+    import datetime
+    indice = os.path.join(www, "index.html")
+    lib = os.path.join(www, "js", "libs", "pixi-spine.js")
+    if not os.path.isfile(indice) or not os.path.isfile(lib):
+        return False
+    try:
+        raw, enc = ler_texto_enc(indice)
+    except Exception:
+        return False
+    if re.search(r'<script[^>]+src=["\'][^"\']*pixi-spine\.js["\']', raw, re.I):
+        return False
+    tag = '<script type="text/javascript" src="js/libs/pixi-spine.js"></script>'
+    nl = "\r\n" if "\r\n" in raw else "\n"
+    m = re.search(r'([ \t]*)<script[^>]+src=["\'][^"\']*pixi\.js["\'][^>]*>\s*</script>[ \t]*\r?\n',
+                  raw, re.I)
+    if m:
+        recuo = m.group(1)
+        pos = m.end(0)
+        novo = raw[:pos] + recuo + tag + nl + raw[pos:]
+    else:
+        m = re.search(r'([ \t]*)</body>', raw, re.I)
+        if not m:
+            return False
+        pos = m.start(0)
+        novo = raw[:pos] + tag + nl + raw[pos:]
+    if novo == raw:
+        return False
+    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    bak = "%s.bak_%s" % (indice, stamp)
+    n = 1
+    while os.path.exists(bak):
+        bak = "%s.bak_%s_%02d" % (indice, stamp, n)
+        n += 1
+    with open(bak, "wb") as f:
+        f.write(raw.encode(enc))
+    with open(indice, "wb") as f:
+        f.write(novo.encode(enc))
+    return True
+
+
+def cmd_spine_index(www):
+    if garantir_pixi_spine_index(www):
+        print("      [SPINE INDEX] pixi-spine.js incluido no index.html antes dos plugins.")
+        return ["index.html: pixi-spine.js incluido"]
+    print("      [SPINE INDEX] pixi-spine.js ja estava no index.html (ou lib ausente).")
+    return []
+
+
+def dividir_atlas_spine_grande(www, max_lado=8192):
+    """Reembala paginas de atlas Spine maiores que o limite de textura da GPU.
+
+    O preparador do pmjs ate divide imagens grandes em chunks, mas um atlas
+    Spine precisa de TODAS as regioes em uma unica textura (os UVs sao relativos
+    a pagina). Quando a pagina tem 15115px e a GPU aceita no maximo 8192, as
+    regioes além do limite simplesmente nao pintam. Aqui a pagina e repackada
+    em paginas menores, mantendo nome das regioes, orig/offset e os pixels.
+    """
+    import datetime
+    try:
+        max_side = max(1024, int(max_lado))
+    except Exception:
+        max_side = 8192
+    if not HAS_PIL or Image is None:
+        print("      AVISO: PIL indisponivel; atlas Spine nao verificado.")
+        return []
+    d = os.path.join(www, "img", "spines")
+    if not os.path.isdir(d):
+        return []
+    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    feitos = []
+    re_size = re.compile(r"^size\s*:\s*(\d+)\s*,\s*(\d+)\s*$", re.I)
+
+    def parse_atlas(texto):
+        linhas = texto.splitlines()
+        # So 'size:' na coluna 0 abre pagina; as regioes tem '  size:' indentado.
+        inicios = [i - 1 for i, l in enumerate(linhas)
+                   if i > 0 and l and not l[0].isspace() and re_size.match(l.strip())]
+        paginas = []
+        for pos, s in enumerate(inicios):
+            cabecalho = []
+            i = s + 1
+            while (i < len(linhas) and not linhas[i].startswith((" ", "\t")) and
+                   re.match(r"^[A-Za-z_]+\s*:", linhas[i])):
+                cabecalho.append(linhas[i])
+                i += 1
+            regioes = []
+            fim = inicios[pos + 1] if pos + 1 < len(inicios) else len(linhas)
+            while i < fim:
+                if not linhas[i].strip() or linhas[i].startswith((" ", "\t")):
+                    i += 1
+                    continue
+                nome = linhas[i]
+                i += 1
+                props = []
+                while i < fim and (linhas[i].startswith((" ", "\t")) or not linhas[i].strip()):
+                    if linhas[i].strip():
+                        props.append(linhas[i])
+                    i += 1
+                regioes.append((nome, props))
+            m = re_size.match(cabecalho[0].strip()) if cabecalho else None
+            paginas.append({
+                "nome": linhas[s].strip(), "cabecalho": cabecalho, "regioes": regioes,
+                "w": int(m.group(1)) if m else 0, "h": int(m.group(2)) if m else 0,
+            })
+        return paginas
+
+    def serializar(paginas):
+        out = []
+        for p in paginas:
+            out.append(p["nome"])
+            out.extend(p["cabecalho"])
+            for nome, props in p["regioes"]:
+                out.append(nome)
+                out.extend(props)
+            out.append("")
+        return "\n".join(out).rstrip() + "\n"
+
+    def tupla(props, chave):
+        for linha in props:
+            m = re.match(r"^\s*" + chave + r"\s*:\s*(\d+)\s*,\s*(\d+)", linha, re.I)
+            if m:
+                return int(m.group(1)), int(m.group(2))
+        return None
+
+    def valor(props, chave):
+        for linha in props:
+            m = re.match(r"^\s*([A-Za-z_]+)\s*:\s*(.*)$", linha)
+            if m and m.group(1).lower() == chave.lower():
+                return m.group(2).strip()
+        return ""
+
+    for arquivo in sorted(os.listdir(d)):
+        if not arquivo.lower().endswith(".atlas"):
+            continue
+        atlas = os.path.join(d, arquivo)
+        try:
+            texto, enc = ler_texto_enc(atlas)
+        except Exception:
+            continue
+        paginas = parse_atlas(texto)
+        if not paginas:
+            continue
+        novas = []
+        mudou = False
+        for page in paginas:
+            if page["w"] <= max_side and page["h"] <= max_side:
+                novas.append(page)
+                continue
+            img_path = os.path.join(d, page["nome"])
+            if not os.path.isfile(img_path):
+                print("      AVISO: %s sem PNG; atlas preservado." % page["nome"])
+                novas.append(page)
+                continue
+            try:
+                img = Image.open(img_path).convert("RGBA")
+            except Exception:
+                novas.append(page)
+                continue
+            itens = []
+            seguro = True
+            for nome_reg, props in page["regioes"]:
+                xy, sz = tupla(props, "xy"), tupla(props, "size")
+                if not xy or not sz or valor(props, "rotate").lower() not in ("false", "0", ""):
+                    seguro = False
+                    break
+                if sz[0] > max_side or sz[1] > max_side:
+                    seguro = False
+                    break
+                itens.append({"nome": nome_reg, "props": props,
+                              "x": xy[0], "y": xy[1], "w": sz[0], "h": sz[1]})
+            if not seguro or not itens:
+                print("      AVISO: %s tem regiao rotacionada ou grande demais; preservado." % page["nome"])
+                novas.append(page)
+                continue
+
+            # Backup do atlas e da pagina original antes de tocar em qualquer coisa.
+            for alvo in (atlas, img_path):
+                bak = "%s.bak_%s" % (alvo, stamp)
+                n = 1
+                while os.path.exists(bak):
+                    bak = "%s.bak_%s_%02d" % (alvo, stamp, n)
+                    n += 1
+                shutil.copy2(alvo, bak)
+
+            prateleiras = []
+            for it in sorted(itens, key=lambda z: -z["w"]):
+                escolhida = None
+                for sh in prateleiras:
+                    nx = sh["w"] + 2 if sh["itens"] else 1
+                    if nx + it["w"] - 1 <= max_side and it["h"] <= max_side:
+                        escolhida = (sh, nx, 1)
+                        break
+                if escolhida is None:
+                    sh = {"itens": [], "w": 0, "h": 0}
+                    prateleiras.append(sh)
+                    escolhida = (sh, 1, 1)
+                sh, nx, ny = escolhida
+                it["nx"], it["ny"] = nx, ny
+                sh["itens"].append(it)
+                sh["w"] = max(sh["w"], nx + it["w"] - 1)
+                sh["h"] = max(sh["h"], ny + it["h"] - 1)
+
+            base, ext = os.path.splitext(page["nome"])
+            ext = ext or ".png"
+            geradas = []
+            for indice, sh in enumerate(prateleiras, 1):
+                pw = min(max_side, sh["w"] + 2)
+                ph = min(max_side, sh["h"] + 2)
+                canvas = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+                regs = []
+                for it in sh["itens"]:
+                    fatia = img.crop((it["x"], it["y"], it["x"] + it["w"], it["y"] + it["h"]))
+                    canvas.paste(fatia, (it["nx"], it["ny"]))
+                    # Prova de integridade: o pixel tem que ser EXATAMENTE o mesmo.
+                    if canvas.crop((it["nx"], it["ny"], it["nx"] + it["w"],
+                                    it["ny"] + it["h"])).tobytes() != fatia.tobytes():
+                        raise RuntimeError("falha ao copiar regiao %s do atlas %s" %
+                                           (it["nome"], arquivo))
+                    props = ["  xy: %d, %d" % (it["nx"], it["ny"])
+                             if re.match(r"^\s*xy\s*:", l, re.I) else l
+                             for l in it["props"]]
+                    regs.append((it["nome"], props))
+                nome_pagina = page["nome"] if indice == 1 else "%s_p%d%s" % (base, indice, ext)
+                cab = ["size: %d,%d" % (pw, ph)] + [h for h in page["cabecalho"]
+                                                   if not re_size.match(h.strip())]
+                geradas.append((nome_pagina, canvas, cab, regs, pw, ph))
+            for nome_pagina, canvas, cab, regs, pw, ph in geradas:
+                canvas.save(os.path.join(d, nome_pagina))
+                novas.append({"nome": nome_pagina, "cabecalho": cab, "regioes": regs,
+                              "w": pw, "h": ph})
+            mudou = True
+            feitos.append("%s: %dx%d -> %d paginas (max %d)" %
+                          (arquivo, page["w"], page["h"], len(geradas), max_side))
+        if mudou:
+            with open(atlas, "wb") as f:
+                f.write(serializar(novas).encode(enc))
+    return feitos
+
+
+def cmd_atlas_spine(www, max_lado="8192"):
+    feitos = dividir_atlas_spine_grande(www, max_lado)
+    if feitos:
+        for linha in feitos:
+            print("      [ATLAS SPLIT] %s" % linha)
+    else:
+        print("      [ATLAS SPLIT] nenhuma pagina de atlas excede %s px." % max_lado)
+    return feitos
+
+
+def corrigir_spine_unknown_model(www):
+    """Impede que um modelo Spine ausente desative todos os sprites do jogo.
+
+    O PictureSpine lanca 'unknown model' quando um skeleton ainda nao foi
+    registrado. O Guardian isola Sprite_Spine.updateSkeleton e, apos 3 falhas,
+    troca o metodo por no-op: cenario e personagens (todos Spine) ficam pretos.
+    """
+    import datetime
+    pdir = os.path.join(www, "js", "plugins")
+    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    feitos = []
+
+    def trocar(arquivo, antigo, novo, esperado=1):
+        p = os.path.join(pdir, arquivo)
+        if not os.path.isfile(p):
+            return
+        try:
+            raw, enc = ler_texto_enc(p)
+        except Exception:
+            return
+        if novo in raw or raw.count(antigo) != esperado:
+            return
+        bak = "%s.bak_%s" % (p, stamp)
+        i = 1
+        while os.path.exists(bak):
+            bak = "%s.bak_%s_%02d" % (p, stamp, i)
+            i += 1
+        with open(bak, "wb") as f:
+            f.write(raw.encode(enc))
+        with open(p, "wb") as f:
+            f.write(raw.replace(antigo, novo).encode(enc))
+        feitos.append(arquivo)
+
+    throw_old = "throw Error(`'${skeleton}' is unknown model.`);"
+    throw_new = ("Game_Spine.loadSkeleton(skeleton); // CORRECAO PortLans: "
+                 "modelo ausente nao derruba os demais sprites Spine")
+    for nome in ("PictureSpine.js", "SU_ExpandedPictureSpine.js"):
+        trocar(nome, throw_old, throw_new)
+
+    guard_old = (
+        "      var orig = C.prototype[meth], fails = 0, pname = pluginFromStack(file);\n"
+        "      C.prototype[meth] = function () {\n"
+        "        try { return orig.apply(this, arguments); }\n"
+        "        catch (err) {\n"
+        "          fails++;\n"
+        "          if (fails >= QN) {\n"
+    )
+    guard_new = (
+        "      var orig = C.prototype[meth], fails = 0, pname = pluginFromStack(file);\n"
+        "      // Nunca desativa metodo compartilhado de renderizacao Spine.\n"
+        "      var semQuarentena = /^Sprite_Spine\\.(updateSkeleton|update)$/.test(key);\n"
+        "      C.prototype[meth] = function () {\n"
+        "        try { return orig.apply(this, arguments); }\n"
+        "        catch (err) {\n"
+        "          fails++;\n"
+        "          if (fails >= QN && !semQuarentena) {\n"
+    )
+    trocar("NM_PortGuardian.js", guard_old, guard_new)
+    return feitos
+
+
+def registrar_correcao_documento(jogo, log_path, aplicados, corrigidas, quarent, spine=(), atlas=()):
+    """Anota cada correcao aplicada na pasta amarela (documento cumulativo)."""
+    import datetime
+    base = os.environ.get("PORTLANS_DIR", "")
+    if not base:
+        bp = os.environ.get("BASE_PORTS", "")
+        if bp:
+            base = os.path.dirname(bp)
+    if not base:
+        base = "/storage/emulated/0/PortLans"
+    dest = os.path.join(base, "0 - 🟨 Correcoes de IA (documentacao)")
+    try:
+        os.makedirs(dest, exist_ok=True)
+    except OSError:
+        return
+    doc = os.path.join(dest, "DOCUMENTO-CORRECOES.txt")
+    try:
+        antigo = ler_texto(doc) if os.path.isfile(doc) else ""
+    except Exception:
+        antigo = ""
+    chave = "Plugins desativados automaticamente: %s" % ", ".join(sorted(aplicados)) if aplicados else ""
+    if chave and chave in antigo and os.path.basename(log_path) in antigo:
+        return
+    linhas = [
+        "",
+        "[%s] Jogo: %s" % (datetime.date.today().isoformat(), jogo or "(nao identificado)"),
+        "-" * 80,
+    ]
+    if aplicados:
+        linhas.append("Plugins desativados automaticamente: %s" % ", ".join(sorted(aplicados)))
+        if "DevToolsManage" in aplicados:
+            linhas.append("  DevToolsManage e apenas ferramenta de desenvolvedor; a opcao")
+            linhas.append("  'info no boot' despejava document.head/body (~230 linhas) no log.")
+    if corrigidas:
+        linhas.append("Imagens saneadas: %s" % ", ".join(
+            os.path.basename(str(x)) for x in corrigidas[:8]))
+    if quarent:
+        linhas.append("Contidos pelo Guardian (mantidos ativos): %s" % ", ".join(sorted(quarent)))
+    if spine:
+        modelo = sorted(s for s in spine if not s.startswith("index.html:"))
+        indice = sorted(s for s in spine if s.startswith("index.html:"))
+        if modelo:
+            linhas.append("Correcao Spine (modelo ausente nao apaga os sprites): %s" %
+                          ", ".join(modelo))
+        if indice:
+            linhas.append("Spine carregado no index.html (script dinamico nao roda no pmjs): %s" %
+                          ", ".join(indice))
+    if atlas:
+        linhas.append("Atlas Spine divididos para caber na GPU: %s" %
+                      "; ".join(sorted(atlas)))
+    linhas.append("Log origem: %s" % os.path.basename(log_path))
+    linhas.append("Resultado: APLICADO - aguardando confirmacao no aparelho.")
+    try:
+        with open(doc, "a", encoding="utf-8", newline="\n") as f:
+            f.write("\n".join(linhas) + "\n")
+        print("Documento de correcoes atualizado: %s" % doc)
+    except OSError:
+        pass
+
+
 def cmd_aplicar_log(log_path, destino="", jobs="4"):
     import datetime
     from collections import Counter
@@ -3766,6 +4581,8 @@ def cmd_aplicar_log(log_path, destino="", jobs="4"):
         print("Ultima saude: %s" % saude[-1][:200])
 
     www = _achar_port(destino, jogo)
+    if not jogo and www:
+        jogo = os.path.basename(os.path.dirname(os.path.abspath(www)))
     if not www:
         print("AVISO: pasta do port nao encontrada. Passe-a como 2o argumento (a que tem www/js/plugins.js).")
     else:
@@ -3775,54 +4592,221 @@ def cmd_aplicar_log(log_path, destino="", jobs="4"):
 
     # Apenas marcadores explicitos do carregador/Guardian autorizam desativacao.
     desativar = sorted({n for n in (falhou | problem) if meu(n)})
-    cand = sorted({n for n in (set(erros) | rastros) if meu(n) and n not in desativar})
 
-    if desativar:
-        print("Plugins que quebraram o jogo: %s" % ", ".join(desativar))
-    else:
-        print("Nenhum plugin com falha fatal no log.")
-    if cand:
-        print("Plugins com erros repetidos (so aviso, nao desativados): %s" % ", ".join(
-            "%s(%dx)" % (n, erros[n]) for n in cand[:6]))
-
-    # PMJS pode recusar overrides nativos de renderizacao. O scanner apenas
-    # identifica o arquivo candidato; nunca desativa plugin sem prova adicional.
+    # PMJS recusa overrides de metodos de renderizacao. Aqui a recusa e explicita
+    # no log ("unsupported native capability" / "[pmjs-compat] render.render-method"),
+    # entao podemos desativar o UNICO plugin que faz o override. Para encontrar o
+    # culpado, seguimos a cadeia de prototypes do nucleo (ex.: Spriteset_Map herda
+    # de Spriteset_Base, que herda de Sprite) e procuramos o metodo nos plugins.
     render_refs = sorted(set(re.findall(
-        r"unsupported native capability: render\.render-method: ([A-Za-z0-9_.$]+)",
+        r"unsupported native capability:\s*render\.render-method:\s*([A-Za-z0-9_.$]+)",
         txt, flags=re.I)))
-    if render_refs and www:
+    render_refs += sorted(set(re.findall(
+        r"\[pmjs-compat\]\s*render\.render-method:\s*([A-Za-z0-9_.$]+)", txt, flags=re.I)))
+    render_refs = sorted(set(render_refs))
+
+    plugins_ativos = set()
+    if www:
+        try:
+            lista_pj, _ = carregar_plugins(www)
+            plugins_ativos = {str(p.get("name", "")).lower() for p in lista_pj if p.get("status") is True}
+        except Exception:
+            pass
+
+    codigos_render = {}
+    if www:
         pdir_render = os.path.join(www, "js", "plugins")
-        for ref in render_refs:
-            classe = ref.split(".")[0]
-            padroes = [
-                re.compile(r"\b" + re.escape(classe) + r"\s*\.\s*prototype\s*\.\s*_renderWebGL\s*=")
-            ]
-            achados_render = []
+        try:
+            arquivos_render = [n for n in os.listdir(pdir_render)
+                               if n.lower().endswith(".js") and not n.lower().startswith("nm_port")]
+        except OSError:
+            arquivos_render = []
+        if plugins_ativos:
+            arquivos_render = [n for n in arquivos_render
+                               if os.path.splitext(n)[0].lower() in plugins_ativos]
+        for arq in arquivos_render:
             try:
-                arquivos_render = [n for n in os.listdir(pdir_render)
-                                   if n.lower().endswith(".js") and not n.lower().startswith("nm_port")]
-            except OSError:
-                arquivos_render = []
-            for arq in arquivos_render:
+                codigos_render[arq] = ler_texto(os.path.join(pdir_render, arq))
+            except Exception:
+                pass
+
+    if render_refs and www:
+        pdir_js = os.path.join(www, "js")
+
+        def cadeia_prototypes(classe, vistos=None):
+            if vistos is None:
+                vistos = set()
+            if classe in vistos:
+                return []
+            vistos.add(classe)
+            cadeia = [classe]
+            pai_re = re.compile(
+                r"\b" + re.escape(classe) + r"\.prototype\s*=\s*Object\.create\(\s*([A-Za-z_$][\w$]*)\.prototype")
+            for arq in ("rpg_sprites.js", "rpg_core.js", "rmmz_sprites.js", "rmmz_core.js"):
+                fp = os.path.join(pdir_js, arq)
+                if not os.path.isfile(fp):
+                    continue
                 try:
-                    codigo = ler_texto(os.path.join(pdir_render, arq))
+                    codigo = ler_texto(fp)
                 except Exception:
                     continue
-                if any(p.search(codigo) for p in padroes):
-                    achados_render.append(os.path.splitext(arq)[0])
-            if len(achados_render) == 1:
-                print("[DIAGNOSTICO RENDER] %s: override encontrado em %s. Candidato identificado; mantido ativo automaticamente por seguranca." %
-                      (ref, achados_render[0]))
+                for m in pai_re.finditer(codigo):
+                    cadeia.extend(cadeia_prototypes(m.group(1), vistos))
+            return cadeia
+
+        for ref in render_refs:
+            partes = ref.split(".")
+            classe = partes[0]
+            metodo = partes[1] if len(partes) > 1 else "_renderWebGL"
+            cadeia = cadeia_prototypes(classe)
+            achados_render = []
+            for arq, codigo in codigos_render.items():
+                for cls in cadeia:
+                    padroes = [
+                        re.compile(r"\b" + re.escape(cls) + r"\s*\.\s*prototype\s*\.\s*" + re.escape(metodo) + r"\s*="),
+                        re.compile(r"Object\.defineProperty\(\s*" + re.escape(cls) + r"\s*\.\s*prototype\s*,\s*['\"]" + re.escape(metodo) + r"['\"]"),
+                    ]
+                    if any(p.search(codigo) for p in padroes):
+                        achados_render.append(os.path.splitext(arq)[0])
+                        break
+            if len(achados_render) == 1 and meu(achados_render[0]):
+                autor = achados_render[0]
+                if autor not in desativar:
+                    desativar.append(autor)
+                print("[DIAGNOSTICO RENDER] %s: PMJS recusou o metodo; unico override em %s -> desativando." % (ref, autor))
             elif achados_render:
                 print("[DIAGNOSTICO RENDER] %s: varios candidatos (%s); nenhuma alteracao automatica." %
                       (ref, ", ".join(sorted(achados_render))))
             else:
                 print("[DIAGNOSTICO RENDER] %s: nenhum override identificavel por busca estatica; precisa do plugin/port para analise." % ref)
 
+    # Mascaras/filtros de sprite tambem nao sao codificados pelo renderizador
+    # nativo do pmjs; o efeito visivel e uma imagem preta cobrindo o cenario.
+    mascaras_recusadas = re.findall(
+        r"\[pmjs-compat\]\s*render\.(?:mask|filter-program):[^\n]*", txt, flags=re.I)
+    if mascaras_recusadas and www:
+        padrao_mascara = re.compile(r"\.mask\s*=|setMask\s*\(|applyMask\s*\(|maskFilter")
+        achados_mascara = [os.path.splitext(arq)[0] for arq, codigo in codigos_render.items()
+                           if padrao_mascara.search(codigo)]
+        if len(achados_mascara) == 1 and meu(achados_mascara[0]):
+            autor = achados_mascara[0]
+            if autor not in desativar:
+                desativar.append(autor)
+            print("[DIAGNOSTICO MASCARA] PMJS nao codificou a mascara/filtro; unico plugin que aplica mascara: %s -> desativando." % autor)
+        elif achados_mascara:
+            print("[DIAGNOSTICO MASCARA] varios candidatos (%s); nenhuma alteracao automatica." %
+                  ", ".join(sorted(achados_mascara)))
+        else:
+            print("[DIAGNOSTICO MASCARA] mascara recusada, mas nenhum plugin identificado por busca estatica.")
+
+    # DevToolsManage com "info no boot" despeja document.head/document.body
+    # inteiros no log (~230 linhas) sem trazer informacao util. So um plugin
+    # de desenvolvimento; desativa-lo deixa o proximo log bem menor.
+    if (www and "devtoolsmanage" in plugins_ativos and
+            re.search(r"\*\*\*\s+document head\s+\*\*\*", txt, re.I) and
+            "DevToolsManage" not in desativar):
+        desativar.append("DevToolsManage")
+        print("[LIMPEZA LOG] DevToolsManage imprimiu document.head/body no boot -> desativado (plugin de dev).")
+
+    desativar = sorted(set(desativar))
+    cand = sorted({n for n in (set(erros) | rastros) if meu(n) and n not in desativar})
+
+    if desativar:
+        print("Plugins desativados (falha ou limpeza de log): %s" % ", ".join(desativar))
+    else:
+        print("Nenhum plugin com falha fatal no log.")
+    if cand:
+        print("Plugins com erros repetidos (so aviso, nao desativados): %s" % ", ".join(
+            "%s(%dx)" % (n, erros[n]) for n in cand[:6]))
+
     if rastros:
         print("Plugins citados em stack trace (somente aviso; nao desativados): %s" % ", ".join(sorted(rastros)))
     if quarent:
         print("Ja contidos em tempo real pelo Guardian: %s" % ", ".join(sorted(quarent)))
+
+    # Um skeleton Spine ausente faz o PictureSpine lancar 'unknown model'.
+    # O Guardian entao transforma Sprite_Spine.updateSkeleton em no-op e todos
+    # os sprites Spine (cenario/personagens) desaparecem. Corrige na origem.
+    feitos_spine = []
+    spine_bad = (re.search(r"'[^']+' is unknown model", txt, re.I) and
+                 re.search(r"QUARENTENA:\s*Sprite_Spine\.(updateSkeleton|update)", txt, re.I))
+    if spine_bad and www:
+        feitos_spine = corrigir_spine_unknown_model(www)
+        if feitos_spine:
+            print("[CORRECAO SPINE] modelo ausente nao desativa mais os sprites: %s" %
+                  ", ".join(feitos_spine))
+        else:
+            print("[CORRECAO SPINE] padrao visto no log, mas nenhum arquivo precisou de patch.")
+
+    # Script dinamico do PictureSpine fica _started=false no pmjs: o index.html
+    # precisa declarar pixi-spine.js para PIXI.spine existir antes dos plugins.
+    spine_js_parado = bool(re.search(
+        r"pixi-spine\.js[\s\S]{0,300}?_started:\s*false", txt, re.I))
+    if www and (spine_js_parado or spine_bad):
+        if garantir_pixi_spine_index(www):
+            feitos_spine.append("index.html: pixi-spine.js incluido")
+            print("[CORRECAO SPINE] pixi-spine.js declarado no index.html.")
+        embutidos = garantir_spine_embutido(www)
+        if embutidos:
+            feitos_spine.extend(embutidos)
+            print("[CORRECAO SPINE] lib embutida no pixi.js: %s" % "; ".join(embutidos))
+
+    # Com a lib carregada, carregar os 13 atlases no boot enche a RAM e trava o
+    # mapa. Os sinais sao paradas longas fora do JS + fps muito baixo.
+    sinais_lazy = []
+    if www and re.search(r"PictureSpine init: PIXI\.spine=object", txt, re.I):
+        m_fps = re.search(r"fpsAprox[=\s]+([\d.]+)", txt, re.I)
+        if m_fps and float(m_fps.group(1)) < 10:
+            sinais_lazy.append("fpsAprox=%s" % m_fps.group(1))
+        for m in re.finditer(r"PARADA de (\d+) ms", txt, re.I):
+            if int(m.group(1)) >= 5000:
+                sinais_lazy.append("parada de %s ms" % m.group(1))
+                break
+        m_img = re.search(r"imageRequests=(\d+)", txt, re.I)
+        if m_img and int(m_img.group(1)) >= 50:
+            sinais_lazy.append("imageRequests=%s" % m_img.group(1))
+    if www and sinais_lazy:
+        laz = ativar_spine_lazy(www)
+        if laz:
+            feitos_spine.extend(laz)
+            print("[CORRECAO SPINE] skeletons passam a carregar soba demanda (%s): %s" %
+                  ("; ".join(sinais_lazy[:3]), "; ".join(laz)))
+
+    # 100 Sprite_Spine atualizando por frame + picos de ~800ms no update de uma
+    # picture: evita trabalho em picture apagada e reaproveita o mesmo modelo.
+    sinais_tune = []
+    if www and re.search(r"Sprite_Picture\s*:\s*100", txt, re.I):
+        sinais_tune.append("100 Sprite_Picture/Sprite_Spine")
+        m_anim = re.search(r'"animation"\s*:\s*(\d+)', txt)
+        if m_anim and int(m_anim.group(1)) >= 10000:
+            sinais_tune.append("animation=%s" % m_anim.group(1))
+        m_max = re.search(r"CGI/Sprite_Picture[^\n]*max=(\d+(?:\.\d+)?)ms", txt, re.I)
+        if m_max and float(m_max.group(1)) >= 200:
+            sinais_tune.append("CGI/Sprite_Picture max=%sms" % m_max.group(1))
+        if len(sinais_tune) > 1:
+            tune = otimizar_spine_update(www)
+            if tune:
+                feitos_spine.extend(tune)
+                print("[CORRECAO SPINE] update de Spine otimizado (%s): %s" %
+                      ("; ".join(sinais_tune), "; ".join(tune)))
+            pic = otimizar_picture_vazia(www)
+            if pic:
+                feitos_spine.extend(pic)
+                print("[CORRECAO PICTURE] %s (%s)" %
+                      ("; ".join(pic), "; ".join(sinais_tune[:3])))
+
+    # Atlas Spine maior que a textura maxima da GPU: regioes além do limite ficam
+    # invisíveis. O log informa max_texture; divide qualquer pagina que exceda.
+    feitos_atlas = []
+    m_txt = re.search(r"max_texture\s*=\s*(\d+)", txt, re.I)
+    if www and m_txt:
+        limite = int(m_txt.group(1))
+        if 1024 <= limite <= 16384:
+            feitos_atlas = dividir_atlas_spine_grande(www, limite)
+            if feitos_atlas:
+                print("[CORRECAO ATLAS] paginas Spine divididas para caber em %dpx:" % limite)
+                for linha in feitos_atlas:
+                    print("   - %s" % linha)
 
     aplicados = []
     corrigidas = []
@@ -3865,12 +4849,13 @@ def cmd_aplicar_log(log_path, destino="", jobs="4"):
         except OSError as e:
             print("AVISO: nao consegui gravar a lista aprendida (%s)." % e)
 
-    if not (desativar or png_ruins or cand):
+    if not (desativar or png_ruins or cand or feitos_spine or feitos_atlas):
         print("Nada a corrigir automaticamente neste log. Se o jogo ainda trava, mande o log completo.")
     if not www:
         sys.exit(3)
-    if aplicados or corrigidas or desativar or cand or png_ruins:
+    if (aplicados or corrigidas or desativar or cand or png_ruins or feitos_spine or feitos_atlas):
         _exportar_correcao(www, log_path, jogo, aplicados, corrigidas, desativar, cand, quarent, tem_guardian)
+        registrar_correcao_documento(jogo, log_path, aplicados, corrigidas, quarent, feitos_spine, feitos_atlas)
     print("Pronto. Teste o jogo de novo no aparelho e, se precisar, rode de novo com o novo log.")
 
 
@@ -4057,11 +5042,14 @@ JS_GUARDIAN = r'''
       if (!C || !C.prototype || typeof C.prototype[meth] !== 'function') continue;
       isolated[key] = true;
       var orig = C.prototype[meth], fails = 0, pname = pluginFromStack(file);
+      // Nunca desativa metodo compartilhado de renderizacao Spine: um unico
+      // modelo ausente apagaria personagens e cenario inteiros.
+      var semQuarentena = /^Sprite_Spine\.(updateSkeleton|update)$/.test(key);
       C.prototype[meth] = function () {
         try { return orig.apply(this, arguments); }
         catch (err) {
           fails++;
-          if (fails >= QN) {
+          if (fails >= QN && !semQuarentena) {
             C.prototype[meth] = function () {};
             st.quarantined.push(key + '@' + pname);
             log('warn', 'QUARENTENA: ' + key + ' (plugin ' + pname + ') desativado apos ' + fails + ' falhas; o jogo continua');
@@ -4317,6 +5305,27 @@ JS_PORTCOMPAT = r"""
         }
     } catch (e) {
         log("polyfill DOM nao aplicado: " + String(e && e.message || e));
+    }
+
+    // Visual Novel MV (log 1): controles mobile escrevem img.dataset.imgCold/imgHot.
+    // O DOM do pmjs nao entrega 'dataset' em elementos criados via createElement,
+    // then o update de quadro lanca erro e o watchdog reinicia o loop 5 vezes.
+    try {
+        if (G.Element && G.Element.prototype && !("dataset" in G.Element.prototype)) {
+            Object.defineProperty(G.Element.prototype, "dataset", {
+                configurable: true,
+                get: function() {
+                    if (!this.__nmPortDataset) this.__nmPortDataset = {};
+                    return this.__nmPortDataset;
+                }
+            });
+            log("polyfill Element.dataset ativo (controles mobile).");
+        }
+        if (D && D.createElement && !("dataset" in D.createElement("div"))) {
+            log("AVISO: createElement ainda sem dataset; verificar Element.prototype.");
+        }
+    } catch (e) {
+        log("polyfill dataset nao aplicado: " + String(e && e.message || e));
     }
 
     // MZ: uma fonte opcional ausente nao pode manter o boot preso em tentativas
@@ -4592,6 +5601,408 @@ JS_STRETCH = r'''
 '''
 
 
+# ---------------------------------------------------------- HTML essencial
+def cmd_html(www):
+    """Garante um index.html util no pmjs e avisa sobre scripts ausentes.
+
+    Alguns APKs chegam sem index.html ou com a caixa errada (ja normalizada
+    na etapa 2). Aqui ele e recriado com APENAS as tags de script cujos
+    arquivos realmente existem, na ordem correta MV/MZ, preservando CRLF
+    quando o arquivo ja existe.
+    """
+    idx = os.path.join(www, "index.html")
+    mz = os.path.isfile(os.path.join(www, "js", "rmmz_core.js"))
+    base = [
+        "js/libs/pixi.js", "js/libs/pixi-tilemap.js", "js/libs/pixi-picture.js",
+        "js/libs/fpsmeter.js", "js/libs/lz-string.js",
+        "js/libs/iphone-inline-video.browser.js", "js/libs/pixi-spine.js",
+    ]
+    core = (["js/rmmz_core.js", "js/rmmz_managers.js", "js/rmmz_objects.js",
+             "js/rmmz_scenes.js", "js/rmmz_sprites.js", "js/rmmz_windows.js"]
+            if mz else
+            ["js/rpg_core.js", "js/rpg_managers.js", "js/rpg_objects.js",
+             "js/rpg_scenes.js", "js/rpg_sprites.js", "js/rpg_windows.js"])
+    principal = ["js/plugins.js", "js/main.js"]
+    existentes = [p for p in base + core + principal
+                  if os.path.isfile(os.path.join(www, p.replace("/", os.sep)))]
+
+    if not os.path.isfile(idx):
+        tags = "\n".join('    <script type="text/javascript" src="%s"></script>' % p
+                         for p in existentes)
+        html = ("<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n"
+                "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, user-scalable=no\">\n"
+                "<title>PortLans</title>\n<style>html,body{margin:0;padding:0;background:#000;overflow:hidden;}"
+                "canvas{display:block;}</style>\n</head>\n<body>\n" + tags +
+                "\n</body>\n</html>\n")
+        with open(idx, "w", encoding="utf-8", newline="\n") as f:
+            f.write(html)
+        print("      [HTML] index.html recriado (%s, %d scripts)." %
+              ("MZ" if mz else "MV", len(existentes)))
+        return ["index.html recriado"]
+
+    txt, enc = ler_texto_enc(idx)
+    srcs = re.findall(r'<script[^>]+src=["\']([^"\']+)["\']', txt, re.I)
+    faltando = [s for s in srcs
+                if not os.path.isfile(os.path.join(www, s.replace("/", os.sep)))]
+    if faltando:
+        print("      [HTML] AVISO: %d script(s) apontam para arquivo ausente: %s" %
+              (len(faltando), ", ".join(faltando[:5])))
+    else:
+        print("      [HTML] index.html presente (%d scripts verificados)." % len(srcs))
+
+    # Script injetado via DOM fica _started=false no pmjs (BUG 6/7 do JK).
+    dinamicos = 0
+    pdir = os.path.join(www, "js", "plugins")
+    if os.path.isdir(pdir):
+        for fn in os.listdir(pdir):
+            if not fn.lower().endswith(".js"):
+                continue
+            try:
+                corpo = ler_texto_enc(os.path.join(pdir, fn))[0]
+            except Exception:
+                continue
+            if re.search(r'createElement\(\s*["\']script|appendChild\(\s*(js|script)', corpo, re.I):
+                dinamicos += 1
+    if dinamicos:
+        print("      [HTML] AVISO: %d plugin(s) injetam script via DOM; o pmjs nao executa (use embed)." % dinamicos)
+    return []
+
+
+# -------------------------------------------------- validacao de sintaxe JS
+def _js_desbalanceado(code):
+    """Checagem conservadora de delimitadores, sem exigir node no Termux."""
+    pares = {")": "(", "]": "[", "}": "{"}
+    pilha = []
+    estado = "codigo"
+    aspas = ""
+    i, n = 0, len(code)
+    while i < n:
+        c = code[i]
+        nx = code[i + 1] if i + 1 < n else ""
+        if estado == "codigo":
+            if c == "/" and nx == "/":
+                estado = "linha"; i += 2; continue
+            if c == "/" and nx == "*":
+                estado = "bloco"; i += 2; continue
+            if c in ("\"", "'"):
+                estado = "str"; aspas = c; i += 1; continue
+            if c == "`":
+                estado = "template"; i += 1; continue
+            if c in "([{":
+                pilha.append(c)
+            elif c in ")]}":
+                if not pilha or pilha[-1] != pares[c]:
+                    return True
+                pilha.pop()
+        elif estado == "str":
+            if c == "\\":
+                i += 2; continue
+            if c == aspas:
+                estado = "codigo"
+        elif estado == "linha":
+            if c == "\n":
+                estado = "codigo"
+        elif estado == "bloco":
+            if c == "*" and nx == "/":
+                estado = "codigo"; i += 2; continue
+        elif estado == "template":
+            if c == "\\":
+                i += 2; continue
+            if c == "`":
+                estado = "codigo"
+            elif c == "$" and nx == "{":
+                pilha.append("{"); i += 2; continue
+        i += 1
+    return bool(pilha)
+
+
+def cmd_js_syntax(www, fix="1"):
+    """Detecta JS truncado; com fix=1 desativa o plugin ruim (sem apagar)."""
+    jdir = os.path.join(www, "js")
+    if not os.path.isdir(jdir):
+        return []
+    node = shutil.which("node") or shutil.which("nodejs")
+    ruins = []
+    for root, _, files in os.walk(jdir):
+        for fn in sorted(files):
+            if not fn.lower().endswith(".js"):
+                continue
+            p = os.path.join(root, fn)
+            try:
+                txt, _ = ler_texto_enc(p)
+            except Exception:
+                continue
+            motivo = ""
+            if node:
+                try:
+                    r = subprocess.run([node, "--check", p], capture_output=True,
+                                       text=True, timeout=30)
+                    if r.returncode != 0:
+                        motivo = (r.stderr or "erro de sintaxe").strip().splitlines()[0]
+                except Exception as e:
+                    motivo = ""
+            elif _js_desbalanceado(txt):
+                motivo = "delimitadores desbalanceados (sem node: checagem fallback)"
+            if motivo:
+                ruins.append((os.path.relpath(p, www), fn, motivo))
+    if not ruins:
+        print("      [JS] sintaxe OK em todos os .js de www/js.")
+        return []
+    for rel, fn, motivo in ruins:
+        print("      [JS] FALHA %s: %s" % (rel, motivo[:160]))
+    if fix == "1":
+        # Usa o nome do arquivo para casar com a entrada do manifesto.
+        alvos = [fn[:-3] for _, fn, _ in ruins]
+        feitos = _desativar_no_plugins_js(www, alvos)
+        if feitos:
+            print("      [JS] plugins desativados no manifesto (arquivos preservados): %s" %
+                  ", ".join(feitos))
+    return ruins
+
+
+# --------------------------------------- receita MZ nativa (7l automatizado)
+JS_NATIVE_EXTRA = r'''
+
+//=============================================================================
+// PortLans v0.4: resolucao logica nativa 640x480 (escala 1:1, sem reamostrar).
+//=============================================================================
+(function () {
+  'use strict';
+  var W = 640;
+  var H = 480;
+  if (typeof Graphics === 'undefined' || !Graphics) return;
+
+  if (typeof Graphics.resize === 'function' && !Graphics.__nmNativeResizeHooked) {
+    var originalResize = Graphics.resize;
+    Graphics.__nmNativeResizeHooked = true;
+    Graphics.resize = function () { return originalResize.call(this, W, H); };
+  }
+
+  function patchBoot() {
+    if (typeof Scene_Boot === 'undefined' || !Scene_Boot.prototype.resizeScreen) return false;
+    if (Scene_Boot.__nmNativeBootHooked) return true;
+    Scene_Boot.__nmNativeBootHooked = true;
+    Scene_Boot.prototype.resizeScreen = function () {
+      Graphics.resize(W, H);
+      Graphics.defaultScale = 1;
+      Graphics.boxWidth = W - 8;
+      Graphics.boxHeight = H - 8;
+    };
+    console.info('[NM_PortStretch] RESOLUCAO NATIVA 640x480 (escala 1:1)');
+    return true;
+  }
+  if (!patchBoot()) {
+    var tries = 0;
+    var timer = setInterval(function () {
+      if (patchBoot() || ++tries > 400) clearInterval(timer);
+    }, 25);
+  }
+})();
+
+//=============================================================================
+// PortLans v0.4: centraliza as CG e enquadra na tela do portatil (7l).
+//=============================================================================
+(function () {
+  'use strict';
+  var W = 640;
+  var H = 480;
+  var CG_SHIFT_X = %d;   // negativo = esquerda
+  var CG_SHIFT_Y = 0;    // negativo = cima
+  var CG_FACTOR = 0.9;   // reduz um tico em relacao ao cover
+  function isCg(p) {
+    if (!p || typeof p.name !== 'function') return false;
+    return /^(a|cg)\//i.test(String(p.name() || ''));  // 'A black' (fade) fora
+  }
+  function patch() {
+    if (typeof Sprite_Picture === 'undefined' || !Sprite_Picture.prototype.updateScale) return false;
+    if (Sprite_Picture.__nmCgHooked) return true;
+    Sprite_Picture.__nmCgHooked = true;
+
+    var oOrigin = Sprite_Picture.prototype.updateOrigin;
+    Sprite_Picture.prototype.updateOrigin = function () {
+      if (isCg(this.picture())) { this.anchor.x = 0.5; this.anchor.y = 0.5; return; }
+      return oOrigin.call(this);
+    };
+    var oPos = Sprite_Picture.prototype.updatePosition;
+    Sprite_Picture.prototype.updatePosition = function () {
+      if (isCg(this.picture())) {
+        this.x = W / 2 + CG_SHIFT_X;
+        this.y = H / 2 + CG_SHIFT_Y;
+        return;
+      }
+      return oPos.call(this);
+    };
+    var oScale = Sprite_Picture.prototype.updateScale;
+    Sprite_Picture.prototype.updateScale = function () {
+      var p = this.picture();
+      if (isCg(p) && this.bitmap && this.bitmap.width && this.bitmap.height) {
+        var sx = p.scaleX() / 100;
+        var sy = p.scaleY() / 100;
+        var fit = Math.max(W / (this.bitmap.width * sx),
+                           H / (this.bitmap.height * sy)) * CG_FACTOR;
+        this.scale.x = sx * fit;
+        this.scale.y = sy * fit;
+        return;
+      }
+      return oScale.call(this);
+    };
+    console.info('[NM_PortStretch] CG centralizada em 640x480');
+    return true;
+  }
+  if (!patch()) {
+    var t = 0;
+    var timer = setInterval(function () {
+      if (patch() || ++t > 400) clearInterval(timer);
+    }, 25);
+  }
+})();
+'''
+
+
+def cmd_pixel_core(www):
+    """Tilemap pixel-perfect em 1:1; nao mexe no patch de sampler do core."""
+    p = os.path.join(www, "js", "rmmz_core.js")
+    if not os.path.isfile(p):
+        print("      [PIXEL] rmmz_core.js ausente (MV?) - pulado.")
+        return []
+    txt, enc = ler_texto_enc(p)
+    novo = txt
+    feitos = []
+    velho = "const ox = this.origin.x;\n    const oy = this.origin.y;"
+    novo_tx = "const ox = Math.ceil(this.origin.x);\n    const oy = Math.ceil(this.origin.y);"
+    if velho in novo and novo_tx not in novo:
+        novo = novo.replace(velho, novo_tx, 1)
+        feitos.append("Math.ceil no origin do Tilemap")
+    pos = novo.find("Tilemap.prototype._createInternalTextures")
+    if pos >= 0:
+        fim = novo.find("\n};", pos)
+        fim = len(novo) if fim < 0 else fim
+        bloco = novo[pos:fim]
+        if "PIXI.SCALE_MODES.LINEAR" in bloco:
+            novo = novo[:pos] + bloco.replace("PIXI.SCALE_MODES.LINEAR",
+                                              "PIXI.SCALE_MODES.NEAREST") + novo[fim:]
+            feitos.append("SCALE_MODES.NEAREST nas texturas internas")
+    if "uSampler1" in novo and "uSampler2" in novo:
+        feitos.append("patch de sampler uSampler1/uSampler2 preservado")
+    else:
+        print("      [PIXEL] AVISO: core sem patch de sampler; preservado como veio.")
+    if feitos and novo != txt:
+        with open(p, "wb") as f:
+            f.write(novo.encode(enc))
+    for f in feitos:
+        print("      [PIXEL] %s" % f)
+    return feitos
+
+
+def cmd_tile_celula(www, alvo="30"):
+    """Redimensiona CADA celula isoladamente (48->30): sem bleed entre frames."""
+    try:
+        alvo = int(alvo)
+    except Exception:
+        alvo = 30
+    sp = os.path.join(www, "data", "System.json")
+    if not os.path.isfile(sp):
+        print("      [TILE] System.json ausente - pulado.")
+        return []
+    try:
+        data = json.loads(ler_texto(sp))
+    except Exception:
+        print("      [TILE] System.json invalido - pulado.")
+        return []
+    origem = int(data.get("tileSize", 48) or 48)
+    if origem == alvo:
+        print("      [TILE] tileSize ja e %d (nada a redimensionar)." % alvo)
+        return []
+    if not HAS_PIL:
+        print("      [TILE] AVISO: Pillow ausente; nao foi possivel redimensionar a arte.")
+        return []
+    if origem <= 0 or alvo <= 0:
+        print("      [TILE] AVISO: tamanhos invalidos (%d -> %d); pulado." % (origem, alvo))
+        return []
+    feitos = []
+    for pasta in ("tilesets", "characters"):
+        base = os.path.join(www, "img", pasta)
+        if not os.path.isdir(base):
+            continue
+        for fn in sorted(os.listdir(base)):
+            if not fn.lower().endswith(".png"):
+                continue
+            p = os.path.join(base, fn)
+            try:
+                im = Image.open(p).convert("RGBA")
+            except Exception:
+                continue
+            w, h = im.size
+            if w % origem or h % origem:
+                continue
+            saida = Image.new("RGBA", (w // origem * alvo, h // origem * alvo))
+            for row in range(h // origem):
+                for col in range(w // origem):
+                    celula = im.crop((col * origem, row * origem,
+                                      (col + 1) * origem, (row + 1) * origem))
+                    celula = celula.resize((alvo, alvo), resample_lanczos())
+                    saida.paste(celula, (col * alvo, row * alvo))
+            try:
+                saida.save(p, optimize=True)
+                feitos.append(os.path.join(pasta, fn))
+            except Exception as e:
+                print("      [TILE] AVISO: falha ao salvar %s (%s)" % (fn, e))
+    data["tileSize"] = alvo
+    with open(sp, "w", encoding="utf-8", newline="") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    print("      [TILE] tileSize %d -> %d; %d imagem(ns) redimensionada(s) por celula." %
+          (origem, alvo, len(feitos)))
+    return feitos
+
+
+def cmd_mz_native(www, tile="30", shift="-40"):
+    """Aplica a receita 7l: canvas nativo, core pixel-perfect, tile e CG."""
+    if not os.path.isfile(os.path.join(www, "js", "rmmz_core.js")):
+        print("      [MZ NATIVO] AVISO: nao e MZ (rmmz_core.js ausente); pulado.")
+        return []
+    try:
+        shift = int(shift)
+    except Exception:
+        shift = -40
+    js = JS_STRETCH
+    js = js.replace("PIXI.settings.ROUND_PIXELS = true;",
+                    "PIXI.settings.ROUND_PIXELS = false;")
+    js = js.replace("c.style.imageRendering = 'auto';",
+                    "c.style.imageRendering = _nmSmoothing ? 'auto' : 'pixelated';")
+    js = js.replace("log('ATIVO v1.0 | tela esticada para '",
+                    "log('ATIVO v0.4 | resolucao nativa 640x480 | tela '")
+    js += JS_NATIVE_EXTRA % shift
+    pdir = os.path.join(www, "js", "plugins")
+    os.makedirs(pdir, exist_ok=True)
+    with open(os.path.join(pdir, "NM_PortStretch.js"), "w",
+              encoding="utf-8", newline="\n") as f:
+        f.write(js.lstrip("\n"))
+    print("      [MZ NATIVO] NM_PortStretch substituido (640x480 + CG shift=%d)." % shift)
+
+    pjs = os.path.join(www, "js", "plugins.js")
+    if os.path.isfile(pjs):
+        raw, enc = ler_texto_enc(pjs)
+        loc = localizar_plugins(raw)
+        if loc:
+            ini, fim = loc
+            trecho = raw[ini + 1:fim]
+            if not re.search(r'"name"\s*:\s*"NM_PortStretch"', trecho):
+                ent = {"name": "NM_PortStretch", "status": True,
+                       "description": "Resolucao nativa 640x480 e CG central (PortLans)",
+                       "parameters": {}}
+                entrada = json.dumps(ent, ensure_ascii=False, separators=(",", ":"))
+                sep = ",\n" if trecho.strip() else "\n"
+                with open(pjs, "wb") as f:
+                    f.write((raw[:ini + 1] + "\n" + entrada + sep + raw[ini + 1:]).encode(enc))
+                print("      [MZ NATIVO] NM_PortStretch registrado no plugins.js.")
+        desativados = _desativar_no_plugins_js(www, ["NM_PortTileFix"], True)
+        if desativados:
+            print("      [MZ NATIVO] TileFix desativado (arquivo preservado).")
+    cmd_pixel_core(www)
+    cmd_tile_celula(www, tile)
+    return ["mz_native"]
+
+
 def cmd_estica(www):
     """Instala o NM_PortStretch: estica o jogo sem mudar a resolucao original."""
     pjs = os.path.join(www, "js", "plugins.js")
@@ -4696,7 +6107,7 @@ COMANDOS = {
     "pngquant": lambda d, j: cmd_pngquant(d, int(j)),
     "pacote": lambda p, n, r: cmd_pacote(p, n, r == "1"),
     "pmjs_config": lambda *args: cmd_pmjs_config(*args),
-    "sistema": lambda p, e, r, f: cmd_sistema(p, e, r == "1", f == "1"),
+    "sistema": lambda p, e, r, f, n="0": cmd_sistema(p, e, r == "1", f == "1", n == "1"),
     "plugins": lambda *args: cmd_plugins(*args),
     "intro_assets": cmd_intro_assets,
     "intro_js": cmd_intro_js,
@@ -4708,9 +6119,20 @@ COMANDOS = {
     "automapper": cmd_automapper,
     "sanear_imagens": lambda d, j: cmd_sanear_imagens(d, int(j)),
     "perfil": cmd_perfil,
+    "html": cmd_html,
+    "jscheck": lambda w, f="1": cmd_js_syntax(w, f),
+    "pixel_core": cmd_pixel_core,
+    "tile_celula": lambda w, t: cmd_tile_celula(w, t),
+    "mz_nativo": lambda *a: cmd_mz_native(*a),
     "estica": cmd_estica,
     "plugins_extras": cmd_plugins_extras,
     "aplicar_log": lambda *a: cmd_aplicar_log(*a),
+    "atlas_spine": lambda *a: cmd_atlas_spine(*a),
+    "spine_index": lambda *a: cmd_spine_index(*a),
+    "spine_embed": lambda *a: cmd_spine_embed(*a),
+    "spine_lazy": lambda *a: cmd_spine_lazy(*a),
+    "spine_tune": lambda *a: cmd_spine_tune(*a),
+    "picture_tune": lambda *a: cmd_picture_tune(*a),
     "guardian": lambda *a: cmd_guardian(*a),
     "portcompat": cmd_portcompat,
     "auditoria": cmd_auditoria,
@@ -4899,11 +6321,29 @@ etapa5_config() {
   if [ "$OPT_NO_RES" -eq 1 ] || [ "$OPT_SEM_ESTICAR" -eq 0 ]; then RES_ORIGINAL=1; fi
   echo "[5/8] Configurando package.json, pmjs.config.json, System.json e auditando plugins (MV/MZ)..."
   py pacote "$DEST_DIR/package.json" "$NOME_LIMPO" "$RES_ORIGINAL"
+  echo "      [HTML] garantindo index.html e scripts essenciais..."
+  py html "$GAME_WWW" | sed 's/^/      /'
+  echo "      [JS] checando sintaxe (JS truncado desativa o plugin, nao apaga)..."
+  py jscheck "$GAME_WWW" "1" | sed 's/^/      /'
   local sys_file=""
   [ -f "$GAME_WWW/data/System.json" ] && sys_file="$GAME_WWW/data/System.json"
-  py pmjs_config "$DEST_DIR/pmjs.config.json" "$RES_ORIGINAL" "$sys_file"
+  local NATIVO=0
+  [ "$OPT_MZ_NATIVE" -eq 1 ] && NATIVO=1
+  py pmjs_config "$DEST_DIR/pmjs.config.json" "$RES_ORIGINAL" "$sys_file" "$NATIVO"
+  echo "      [ATLAS] checando paginas de Spine maiores que 8192px..."
+  py atlas_spine "$GAME_WWW" "8192" | sed 's/^/      /'
+  echo "      [SPINE] garantindo pixi-spine.js no index.html..."
+  py spine_index "$GAME_WWW" | sed 's/^/      /'
+  echo "      [SPINE] embutindo pixi-spine.js no pixi.js..."
+  py spine_embed "$GAME_WWW" | sed 's/^/      /'
+  echo "      [SPINE] carregando skeletons soba demanda..."
+  py spine_lazy "$GAME_WWW" | sed 's/^/      /'
+  echo "      [SPINE] otimizando update dos sprites Spine..."
+  py spine_tune "$GAME_WWW" | sed 's/^/      /'
+  echo "      [PICTURE] ignorando update de picture vazia..."
+  py picture_tune "$GAME_WWW" | sed 's/^/      /'
   if [ -f "$GAME_WWW/data/System.json" ]; then
-    py sistema "$GAME_WWW/data/System.json" "$ENGINE_VER" "$RES_ORIGINAL" "$OPT_MZ_FONT"
+    py sistema "$GAME_WWW/data/System.json" "$ENGINE_VER" "$RES_ORIGINAL" "$OPT_MZ_FONT" "$NATIVO"
   else
     echo "      AVISO: data/System.json nao encontrado."
   fi
@@ -4924,7 +6364,10 @@ etapa5_config() {
   fi
   py safeboost "$GAME_WWW"
   py aplicar_otimizacoes "$GAME_WWW"
-  if [ "$OPT_SEM_ESTICAR" -eq 0 ]; then
+  if [ "$OPT_MZ_NATIVE" -eq 1 ]; then
+    echo "      [MZ NATIVO] aplicando receita 7l (tile=$OPT_TILE, CG shift=$OPT_CG_SHIFT)..."
+    py mz_nativo "$GAME_WWW" "$OPT_TILE" "$OPT_CG_SHIFT" | sed 's/^/      /'
+  elif [ "$OPT_SEM_ESTICAR" -eq 0 ]; then
     py estica "$GAME_WWW"
   else
     echo "      [--sem-esticar] tela no tamanho definido pelo jogo/PortLans (sem esticar)."
@@ -5142,6 +6585,12 @@ etapa8_auditoria() {
   fi
   echo " >> PRONTO: copie para a pasta ports do aparelho: \"$DEST_DIR\" e \"$BASE_PORTS/$NOME_LIMPO.sh\""
   echo " >> Se travar: copie o log.txt da pasta do jogo para \"$PASTA_CORRECAO\" e digite: correcao"
+  echo " [CHECKLIST VISUAL - obrigatorio no aparelho]"
+  echo "   1) Ande no mapa: o piso nao pode piscar nem abrir frestas escuras."
+  echo "   2) Abra uma cena/CG: imagem centralizada, sem faixas pretas e sem cortar o rosto."
+  echo "   3) Olhe o personagem andando: sem pedacos de outros quadros (frame cortado)."
+  echo "   4) Toque na tela: botoes alinhados com o que aparece (resolucao/toque)."
+  echo " >> Sucesso so e declarado DEPOIS do seu teste visual e do log.txt."
   echo "=================================================================="
 }
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4-beta
+- **Nova opção `--mz-native`** (receita 7l aprovada no Visual Novel MZ): RPG Maker MZ + pmjs em 640×480 sai corrigido de fábrica — resolução lógica nativa (sem esticamento fracionário 816×624 → 640×480, causa do piso piscante), `Math.ceil`/`NEAREST` preservados no core, `tileSize=30` com redimensionamento **por célula** (sem bleed entre frames) e CG centralizada com `Math.max(...)*0,9` e `CG_SHIFT_X=-40`.
+- Opções `--tile=30` e `--cg-shift=-40` para ajustar o preset sem editar código. `NM_PortTileFix` é desativado no manifesto (arquivo preservado).
+- `NM_PortCompat`: polyfill de `Element.dataset` (corrige `img.dataset.imgCold/imgHot` dos controles mobile no pmjs).
+- Blocklist inicial: `FixImageLoading` (override de `_renderWebGL`), `SimpleVoice` (áudio) e `Eli_MobileControls` (`dataset`) passam a sair desativados já no port; arquivos não são apagados.
+- Nova checagem de sintaxe em `www/js/**/*.js` na geração do port: com `node` disponível usa `node --check`; sem ele usa balanceamento conservador de delimitadores. Plugin truncado é desativado no `plugins.js`, nunca removido.
+- `index.html` tratado como peça essencial: normalização de caixa, recriação com as tags de script existentes na ordem MV/MZ quando falta, aviso de `src` inexistente e aviso de scripts injetados via DOM (que o pmjs não executa).
+- Auditoria final estendida: consistência 640×480 (System ↔ pmjs), `tileSize` múltiplo das imagens, patch de CG, preservação do sampler e checagem de sintaxe.
+- Checklist visual obrigatório impresso no fim do port (piso, CG, frames do sprite, alinhamento do toque). Sucesso só após confirmação do usuário.
+- Correções Spine de 29/11 (embed do `pixi-spine.js`, lazy load, split de atlas, tune de update) permanecem incluídas nesta versão.
+
 ## 0.2-beta
 - Novo `NM_PortStretch`: estica a tela do jogo mantendo a resolução original; ligado por padrão.
 - Nova opção `--sem-esticar` (volta ao 800x600 forçado).
